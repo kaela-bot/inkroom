@@ -1,0 +1,11 @@
+{
+  "appId": "app.inkroom.writer",
+  "appName": "INKROOM",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
