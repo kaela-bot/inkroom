@@ -1,0 +1,3213 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#121110" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>INKROOM — A private space for every story.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/dexie@4.0.8/dist/dexie.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Playfair Display"', 'Georgia', 'serif'],
+            editorial: ['"Newsreader"', 'Georgia', 'serif'],
+            reading: ['"Lora"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            accent: 'var(--ink-accent)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --ink-accent: #8c6d46;
+      --ink-accent-soft: rgba(140, 109, 70, 0.16);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    [data-accent="forest"] {
+      --ink-accent: #3d6b52;
+      --ink-accent-soft: rgba(61, 107, 82, 0.18);
+    }
+    [data-accent="amber"] {
+      --ink-accent: #a66b2e;
+      --ink-accent-soft: rgba(166, 107, 46, 0.18);
+    }
+    [data-accent="plum"] {
+      --ink-accent: #7a4b68;
+      --ink-accent-soft: rgba(122, 75, 104, 0.18);
+    }
+    [data-accent="slate"] {
+      --ink-accent: #4a657d;
+      --ink-accent-soft: rgba(74, 101, 125, 0.18);
+    }
+
+    html.dark {
+      --bg-canvas: #121110;
+      --bg-surface: #1a1816;
+      --bg-elevated: #23201d;
+      --bg-hover: #2b2724;
+      --text-primary: #efe9de;
+      --text-secondary: #b5aba0;
+      --text-muted: #7d746b;
+      --border-subtle: rgba(239, 233, 222, 0.09);
+      --border-strong: rgba(239, 233, 222, 0.18);
+      --shadow-card: 0 10px 30px -12px rgba(0, 0, 0, 0.65);
+      color-scheme: dark;
+    }
+
+    html.light {
+      --bg-canvas: #f7f3eb;
+      --bg-surface: #fffdf9;
+      --bg-elevated: #f0ebe0;
+      --bg-hover: #e7e0d2;
+      --text-primary: #1f1b18;
+      --text-secondary: #585047;
+      --text-muted: #867c70;
+      --border-subtle: rgba(31, 27, 24, 0.09);
+      --border-strong: rgba(31, 27, 24, 0.18);
+      --shadow-card: 0 10px 28px -14px rgba(31, 27, 24, 0.12);
+      color-scheme: light;
+    }
+
+    html.sepia {
+      --bg-canvas: #efe5d1;
+      --bg-surface: #f7f0e1;
+      --bg-elevated: #e5d8c0;
+      --bg-hover: #dcccb0;
+      --text-primary: #2c2218;
+      --text-secondary: #625241;
+      --text-muted: #8c7a65;
+      --border-subtle: rgba(44, 34, 24, 0.11);
+      --border-strong: rgba(44, 34, 24, 0.2);
+      --shadow-card: 0 10px 28px -14px rgba(44, 34, 24, 0.14);
+      color-scheme: light;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.032;
+      background-image: radial-gradient(rgba(239, 233, 222, 0.7) 0.55px, transparent 0.55px);
+      background-size: 4px 4px;
+    }
+
+    .ink-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, background-color 200ms ease;
+    }
+
+    @media (hover: hover) {
+      .ink-card-interactive:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-strong);
+      }
+    }
+
+    .ink-card-interactive:active {
+      transform: scale(0.988);
+    }
+
+    .ink-glass {
+      background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-color: var(--border-subtle);
+    }
+
+    .ink-btn-press:active {
+      transform: scale(0.96);
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .anim-enter {
+      animation: fadeSlideUp 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .anim-enter, .ink-card, .ink-btn-press {
+        animation: none !important;
+        transition: none !important;
+      }
+      html {
+        scroll-behavior: auto;
+      }
+    }
+
+    .editor-surface[contenteditable="true"]:empty:before {
+      content: attr(data-placeholder);
+      color: var(--text-muted);
+      font-style: italic;
+      pointer-events: none;
+    }
+
+    .editor-surface blockquote {
+      border-left: 3px solid var(--ink-accent);
+      padding-left: 1rem;
+      margin: 1rem 0;
+      font-style: italic;
+      color: var(--text-secondary);
+    }
+
+    .editor-surface hr {
+      border: 0;
+      border-top: 1px solid var(--border-strong);
+      margin: 1.5rem auto;
+      width: 45%;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .safe-bottom-nav {
+      padding-bottom: calc(8px + var(--safe-bottom));
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="relative z-10 min-h-screen flex flex-col"></div>
+
+  <script>
+    // =========================================================================
+    // 1. DATABASE LAYER (DEXIE / INDEXEDDB - LOCAL FIRST)
+    // =========================================================================
+    const DB_NAME = 'InkroomStudioDB';
+    const DB_VERSION = 1;
+
+    const db = new Dexie(DB_NAME);
+    db.version(DB_VERSION).stores({
+      projects: 'id, title, type, status, folderId, favorite, updatedAt, createdAt, archived, isPrivate',
+      chapters: 'id, projectId, order, updatedAt, archived',
+      characters: 'id, projectId, name, category, favorite, updatedAt',
+      relationships: 'id, projectId, sourceId, targetId, type',
+      scenes: 'id, projectId, chapterId, order, status',
+      story_outlines: 'id, projectId, parentId, order',
+      plot_events: 'id, projectId, chapterId, order, isTwist',
+      world_entries: 'id, projectId, category, title, updatedAt',
+      ideas: 'id, projectId, type, favorite, createdAt',
+      dialogues: 'id, projectId, category, favorite, createdAt',
+      references: 'id, projectId, type, createdAt',
+      annotations: 'id, chapterId, projectId, type, createdAt',
+      revisions: 'id, chapterId, projectId, createdAt, kind',
+      writing_sessions: 'id, dateKey, projectId',
+      folders: 'id, name, createdAt',
+      settings: 'key'
+    });
+
+    const uid = (prefix = 'id') =>
+      `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+
+    const todayKey = (d = new Date()) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+
+    const nowIso = () => new Date().toISOString();
+
+    const stripHtml = (html = '') => {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html || '';
+      return (tmp.textContent || tmp.innerText || '').replace(/\u00a0/g, ' ');
+    };
+
+    const countWords = (textOrHtml = '', isHtml = false) => {
+      const raw = isHtml ? stripHtml(textOrHtml) : String(textOrHtml || '');
+      const cleaned = raw.trim();
+      if (!cleaned) return 0;
+      return cleaned.split(/\s+/).filter(Boolean).length;
+    };
+
+    const estimateReadMinutes = (words = 0) => Math.max(1, Math.ceil((words || 0) / 220));
+
+    const escapeHtml = (str = '') =>
+      String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const formatDate = (isoOrKey, lang = 'id') => {
+      if (!isoOrKey) return '-';
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(isoOrKey)
+        ? new Date(isoOrKey + 'T12:00:00')
+        : new Date(isoOrKey);
+      if (Number.isNaN(d.getTime())) return String(isoOrKey);
+      return d.toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+    };
+
+    // =========================================================================
+    // 2. WEB CRYPTO PIN SECURITY (SHA-256 + RANDOM SALT, NEVER PLAINTEXT)
+    // =========================================================================
+    async function generateSaltHex() {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function hashPinWithSalt(pin, saltHex) {
+      const enc = new TextEncoder();
+      const data = enc.encode(`${saltHex}:${String(pin).trim()}`);
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // =========================================================================
+    // 3. DEFAULT SETTINGS & STORY TEMPLATES
+    // =========================================================================
+    const DEFAULT_SETTINGS = {
+      key: 'app_settings',
+      language: 'id',
+      writerName: 'Penulis',
+      theme: 'dark',
+      accent: 'brass',
+      fontFamily: 'editorial',
+      fontSize: 18,
+      lineHeight: 1.85,
+      writingWidth: 'medium',
+      paragraphGap: 14,
+      density: 'comfortable',
+      dailyGoal: 500,
+      autosaveMs: 1800,
+      defaultView: 'grid',
+      defaultSort: 'updatedAt_desc',
+      showToolbarDefault: true,
+      focusModeDefault: false,
+      pinEnabled: false,
+      pinHash: '',
+      pinSalt: '',
+      autoLockMinutes: 5,
+      backupReminderDays: 7,
+      lastBackupAt: ''
+    };
+
+    const BUILTIN_TEMPLATES = [
+      {
+        id: 'tpl_romance',
+        name: 'Slow-Burn Romance',
+        genre: 'Romance',
+        format: 'Multi-chapter',
+        isCustom: false,
+        outline: [
+          'Pertemuan tak terduga & batasan yang jelas',
+          'Kerja sama / kedekatan terpaksa dalam rutinitas',
+          'Momen kerentanan yang mengubah cara pandang',
+          'Kesalahpahaman atau rintangan emosional',
+          'Pengakuan jujur & komitmen baru'
+        ],
+        prompts: [
+          'Kebiasaan kecil apa yang paling sering diperhatikan tokoh A dari tokoh B?',
+          'Apa ketakutan terbesar masing-masing tokoh sebelum membuka hati?'
+        ]
+      },
+      {
+        id: 'tpl_angst',
+        name: 'Letter Left Unsent (Angst)',
+        genre: 'Angst',
+        format: 'One-shot',
+        isCustom: false,
+        outline: [
+          'Suasana sunyi & benda pemicu kenangan',
+          'Kilas balik momen yang belum selesai',
+          'Kebenaran pahit yang tak sempat terucap',
+          'Penerimaan tenang atau gema perpisahan'
+        ],
+        prompts: [
+          'Kalimat apa yang paling ingin diucapkan tetapi ditahan terlalu lama?',
+          'Detail latar cuaca/ruang apa yang memantulkan batin tokoh?'
+        ]
+      },
+      {
+        id: 'tpl_au',
+        name: 'Coffee Shop / Midnight AU',
+        genre: 'Alternate Universe',
+        format: 'Multi-chapter',
+        isCustom: false,
+        outline: [
+          'Pengenalan dunia AU & aturan mainnya',
+          'Konflik rutin harian yang mulai terusik',
+          'Kejadian malam yang mempertemukan kepentingan tokoh',
+          'Pilihan besar yang menguji kesetiaan'
+        ],
+        prompts: [
+          'Bagaimana sifat asli karakter beradaptasi di dunia alternatif ini?',
+          'Apa ciri khas tempat/suasana utama dalam AU ini?'
+        ]
+      },
+      {
+        id: 'tpl_slice',
+        name: 'Hujan Sore & Secangkir Teh',
+        genre: 'Slice of Life',
+        format: 'Cerpen',
+        isCustom: false,
+        outline: [
+          'Awal hari yang biasa dengan detail sensorik',
+          'Percakapan ringan yang menyentuh hal bermakna',
+          'Refleksi singkat menjelang malam'
+        ],
+        prompts: [
+          'Apa hal sederhana yang membuat hari terasa sedikit lebih hangat?'
+        ]
+      },
+      {
+        id: 'tpl_mystery',
+        name: 'Jejak di Balik Arsip',
+        genre: 'Mystery',
+        format: 'Multi-chapter',
+        isCustom: false,
+        outline: [
+          'Keanehan awal atau petunjuk yang tertinggal',
+          'Penelusuran saksi/bukti & petunjuk palsu (red herring)',
+          'Titik balik saat pola mulai terhubung',
+          'Pengungkapan motif & penyelesaian'
+        ],
+        prompts: [
+          'Petunjuk kecil mana yang ditanam sejak awal namun mudah terlewat?'
+        ]
+      },
+      {
+        id: 'tpl_fantasy',
+        name: 'Sumpah Penjaga Batas',
+        genre: 'Fantasy',
+        format: 'Multi-chapter',
+        isCustom: false,
+        outline: [
+          'Aturan magis/dunia & beban sumpah tokoh',
+          'Panggilan perjalanan melintasi wilayah baru',
+          'Ujian kekuatan dan konsekuensi aturan dunia',
+          'Konfrontasi puncak & tatanan baru'
+        ],
+        prompts: [
+          'Apa harga atau syarat yang harus dibayar setiap kali kekuatan/aturan aktif?'
+        ]
+      }
+    ];
+    // =========================================================================
+    // 4. BILINGUAL DICTIONARY (INDONESIAN DEFAULT + ENGLISH)
+    // =========================================================================
+    const I18N = {
+      id: {
+        tagline: 'Ruang pribadi untuk setiap kisah.',
+        greetingMorning: 'Selamat pagi',
+        greetingAfternoon: 'Selamat siang',
+        greetingEvening: 'Selamat sore',
+        greetingNight: 'Selamat malam',
+        navHome: 'Beranda',
+        navLibrary: 'Pustaka',
+        navWrite: 'Tulis',
+        navIdeas: 'Ide',
+        navMore: 'Lainnya',
+        continueWriting: 'Lanjutkan Menulis',
+        totalProjects: 'Total Proyek',
+        totalWords: 'Total Kata',
+        completedStories: 'Selesai',
+        dailyTarget: 'Target Harian',
+        weeklyProgress: 'Progres 7 Hari',
+        recentIdeas: 'Ide Terbaru',
+        recentActivities: 'Aktivitas Terbaru',
+        quickNotes: 'Catatan Cepat',
+        writingCalendar: 'Kalender Menulis',
+        newProject: 'Proyek Baru',
+        searchPlaceholder: 'Cari judul, tag, atau genre...',
+        allStatuses: 'Semua Status',
+        saved: 'Tersimpan',
+        saving: 'Menyimpan...',
+        unsaved: 'Belum tersimpan',
+        saveError: 'Gagal menyimpan',
+        offlineReady: 'Siap Luring',
+        online: 'Terhubung'
+      },
+      en: {
+        tagline: 'A private space for every story.',
+        greetingMorning: 'Good morning',
+        greetingAfternoon: 'Good afternoon',
+        greetingEvening: 'Good evening',
+        greetingNight: 'Working late',
+        navHome: 'Home',
+        navLibrary: 'Library',
+        navWrite: 'Write',
+        navIdeas: 'Ideas',
+        navMore: 'More',
+        continueWriting: 'Continue Writing',
+        totalProjects: 'Total Projects',
+        totalWords: 'Total Words',
+        completedStories: 'Completed',
+        dailyTarget: 'Daily Target',
+        weeklyProgress: '7-Day Progress',
+        recentIdeas: 'Recent Ideas',
+        recentActivities: 'Recent Activity',
+        quickNotes: 'Quick Notes',
+        writingCalendar: 'Writing Calendar',
+        newProject: 'New Project',
+        searchPlaceholder: 'Search title, tags, or genre...',
+        allStatuses: 'All Statuses',
+        saved: 'Saved',
+        saving: 'Saving...',
+        unsaved: 'Unsaved changes',
+        saveError: 'Save failed',
+        offlineReady: 'Offline Ready',
+        online: 'Online'
+      }
+    };
+
+    const t = (key, lang = 'id') => (I18N[lang] && I18N[lang][key]) || I18N.id[key] || key;
+
+    // =========================================================================
+    // 5. OFFLINE WRITING ASSISTANT (DETERMINISTIC LOCAL ANALYSIS, NOT AI)
+    // =========================================================================
+    const STOPWORDS = new Set([
+      'yang', 'dan', 'di', 'ke', 'dari', 'ini', 'itu', 'dengan', 'untuk', 'pada',
+      'adalah', 'ia', 'dia', 'aku', 'saya', 'kamu', 'mereka', 'kita', 'kami', 'ada',
+      'tidak', 'tak', 'pun', 'lah', 'kah', 'tah', 'sudah', 'akan', 'telah', 'sedang',
+      'bisa', 'dapat', 'harus', 'mau', 'ingin', 'juga', 'saja', 'hanya', 'lebih',
+      'sangat', 'sekali', 'lagi', 'masih', 'belum', 'saat', 'ketika', 'karena', 'jika',
+      'agar', 'supaya', 'namun', 'tetapi', 'tapi', 'atau', 'serta', 'bagai', 'seperti',
+      'the', 'and', 'for', 'are', 'but', 'not', 'you', 'all', 'can', 'her', 'was',
+      'one', 'our', 'out', 'day', 'get', 'has', 'him', 'his', 'how', 'man', 'new',
+      'now', 'old', 'see', 'two', 'way', 'who', 'boy', 'did', 'its', 'let', 'put',
+      'say', 'she', 'too', 'use', 'with', 'that', 'this', 'from', 'they', 'been',
+      'have', 'many', 'some', 'time', 'very', 'when', 'much', 'your', 'just'
+    ]);
+
+    const COMMON_TYPOS_ID = {
+      'yg': 'yang', 'dgn': 'dengan', 'tdk': 'tidak', 'gak': 'tidak', 'nggak': 'tidak',
+      'aja': 'saja', 'krn': 'karena', 'jg': 'juga', 'blm': 'belum', 'sdh': 'sudah',
+      'bgt': 'banget', 'utk': 'untuk', 'dr': 'dari', 'pd': 'pada', 'klo': 'kalau',
+      'kl': 'kalau', 'sy': 'saya', 'gw': 'aku/saya', 'tp': 'tapi', 'emg': 'memang',
+      'bikin': 'membuat', 'merubah': 'mengubah', 'nampak': 'tampak', 'mensiasati': 'menyiasati'
+    };
+
+    const COMMON_TYPOS_EN = {
+      'teh': 'the', 'adn': 'and', 'recieve': 'receive', 'seperate': 'separate',
+      'untill': 'until', 'wierd': 'weird', 'definately': 'definitely', 'occured': 'occurred',
+      'thier': 'their', 'becuase': 'because', 'alot': 'a lot', 'dont': "don't", 'cant': "can't"
+    };
+
+    function analyzeManuscript(plainText = '', projectCharacters = []) {
+      const text = String(plainText || '').trim();
+      if (!text) {
+        return {
+          wordCount: 0,
+          sentenceCount: 0,
+          avgSentenceLength: 0,
+          dialogueWords: 0,
+          narrationWords: 0,
+          dialogueRatio: 0,
+          repeatedWords: [],
+          repeatedPhrases: [],
+          longSentences: [],
+          punctuationNotes: [],
+          spellingNotes: [],
+          characterMentions: []
+        };
+      }
+
+      const words = text.split(/\s+/).filter(Boolean);
+      const sentences = text
+        .split(/(?<=[.!?…])\s+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const dialogueMatches = [...text.matchAll(/["“”«»]([^"“”«»]+)["“”«»]/g)];
+      const dialogueWords = dialogueMatches.reduce((acc, m) => acc + countWords(m[1], false), 0);
+      const narrationWords = Math.max(0, words.length - dialogueWords);
+      const dialogueRatio = words.length ? Math.round((dialogueWords / words.length) * 100) : 0;
+
+      const wordFreq = new Map();
+      const normalizedTokens = [];
+      for (const w of words) {
+        const clean = w.toLowerCase().replace(/^[^a-zA-ZÀ-ÿ0-9']+|[^a-zA-ZÀ-ÿ0-9']+$/g, '');
+        if (!clean) continue;
+        normalizedTokens.push(clean);
+        if (clean.length >= 4 && !STOPWORDS.has(clean)) {
+          wordFreq.set(clean, (wordFreq.get(clean) || 0) + 1);
+        }
+      }
+
+      const repeatedWords = [...wordFreq.entries()]
+        .filter(([, count]) => count >= 4)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(([word, count]) => ({ word, count }));
+
+      const phraseFreq = new Map();
+      for (let i = 0; i < normalizedTokens.length - 2; i++) {
+        const tri = `${normalizedTokens[i]} ${normalizedTokens[i + 1]} ${normalizedTokens[i + 2]}`;
+        if (!STOPWORDS.has(normalizedTokens[i]) || !STOPWORDS.has(normalizedTokens[i + 2])) {
+          phraseFreq.set(tri, (phraseFreq.get(tri) || 0) + 1);
+        }
+      }
+      const repeatedPhrases = [...phraseFreq.entries()]
+        .filter(([, count]) => count >= 2)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 6)
+        .map(([phrase, count]) => ({ phrase, count }));
+
+      const longSentences = sentences
+        .map((s, idx) => ({ index: idx + 1, words: countWords(s, false), preview: s.slice(0, 110) }))
+        .filter(item => item.words >= 30)
+        .slice(0, 6);
+
+      const punctuationNotes = [];
+      if (/\s+[,.;:!?]/.test(text)) {
+        punctuationNotes.push('Ditemukan spasi sebelum tanda baca (, . ; : ! ?).');
+      }
+      if (/[.!?]{4,}/.test(text)) {
+        punctuationNotes.push('Terdapat tanda baca berulang lebih dari 3 kali (gunakan elipsis "…" bila perlu).');
+      }
+      if (/\s{2,}/.test(text)) {
+        punctuationNotes.push('Terdapat spasi ganda di beberapa bagian teks.');
+      }
+      const openQuotes = (text.match(/["“]/g) || []).length;
+      const closeQuotes = (text.match(/["”]/g) || []).length;
+      if (openQuotes !== closeQuotes) {
+        punctuationNotes.push(`Jumlah tanda kutip buka (${openQuotes}) dan tutup (${closeQuotes}) belum seimbang.`);
+      }
+
+      const spellingNotes = [];
+      for (const tok of normalizedTokens) {
+        if (COMMON_TYPOS_ID[tok]) {
+          spellingNotes.push({ token: tok, suggestion: COMMON_TYPOS_ID[tok], lang: 'ID' });
+        } else if (COMMON_TYPOS_EN[tok]) {
+          spellingNotes.push({ token: tok, suggestion: COMMON_TYPOS_EN[tok], lang: 'EN' });
+        }
+      }
+      const uniqueSpelling = [];
+      const seenSpell = new Set();
+      for (const item of spellingNotes) {
+        const key = `${item.token}->${item.suggestion}`;
+        if (!seenSpell.has(key)) {
+          seenSpell.add(key);
+          uniqueSpelling.push(item);
+        }
+      }
+
+      const characterMentions = (projectCharacters || []).map(c => {
+        const nameRegex = c.name ? new RegExp(`\\b${c.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi') : null;
+        const nickRegex = c.nickname ? new RegExp(`\\b${c.nickname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi') : null;
+        const nameCount = nameRegex ? (text.match(nameRegex) || []).length : 0;
+        const nickCount = nickRegex ? (text.match(nickRegex) || []).length : 0;
+        return {
+          id: c.id,
+          name: c.name,
+          nickname: c.nickname,
+          count: nameCount + nickCount,
+          nameCount,
+          nickCount
+        };
+      });
+
+      return {
+        wordCount: words.length,
+        sentenceCount: sentences.length,
+        avgSentenceLength: sentences.length ? Math.round(words.length / sentences.length) : 0,
+        dialogueWords,
+        narrationWords,
+        dialogueRatio,
+        repeatedWords,
+        repeatedPhrases,
+        longSentences,
+        punctuationNotes,
+        spellingNotes: uniqueSpelling.slice(0, 12),
+        characterMentions
+      };
+    }
+
+    // =========================================================================
+    // 6. EXPORT & BACKUP HELPERS (TXT, MD, DOC, PDF PRINT, JSON)
+    // =========================================================================
+    function downloadBlob(content, filename, mimeType = 'text/plain;charset=utf-8') {
+      const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 250);
+    }
+
+    function buildExportPayload(project, chapters, includeMeta = true) {
+      const sortedChapters = [...chapters].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      const safeTitle = (project.title || 'untitled').toLowerCase().replace(/[^a-z0-9-_]+/gi, '_');
+
+      const txtParts = [];
+      const mdParts = [];
+      const htmlParts = [];
+
+      if (includeMeta) {
+        txtParts.push(`${project.title}\nJenis: ${project.type} | Status: ${project.status} | Genre: ${project.genre || '-'}\n${project.synopsis || ''}\n${'='.repeat(48)}\n`);
+        mdParts.push(`# ${project.title}\n\n- **Type:** ${project.type}\n- **Status:** ${project.status}\n- **Genre:** ${project.genre || '-'}\n- **Tags:** ${(project.tags || []).join(', ') || '-'}\n\n> ${project.synopsis || ''}\n\n---\n`);
+        htmlParts.push(`<h1>${escapeHtml(project.title)}</h1><p><em>${escapeHtml(project.type)} • ${escapeHtml(project.status)} • ${escapeHtml(project.genre || '-')}</em></p><p>${escapeHtml(project.synopsis || '')}</p><hr/>`);
+      } else {
+        mdParts.push(`# ${project.title}\n`);
+        htmlParts.push(`<h1>${escapeHtml(project.title)}</h1>`);
+      }
+
+      for (const ch of sortedChapters) {
+        const plain = stripHtml(ch.contentHtml || '');
+        txtParts.push(`\n--- ${ch.title || 'Bab'} ---\n\n${plain}\n`);
+        mdParts.push(`\n## ${ch.title || 'Bab'}\n\n${plain}\n`);
+        htmlParts.push(`<h2>${escapeHtml(ch.title || 'Bab')}</h2>${ch.contentHtml || '<p></p>'}`);
+      }
+
+      const docHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(project.title)}</title><style>body{font-family:Georgia,serif;line-height:1.7;max-width:720px;margin:40px auto;color:#1a1816}h1,h2{font-family:Georgia,serif}hr{border:0;border-top:1px solid #ccc;margin:24px 0}</style></head><body>${htmlParts.join('\n')}</body></html>`;
+
+      return {
+        safeTitle,
+        txt: txtParts.join('\n'),
+        md: mdParts.join('\n'),
+        doc: '\ufeff' + docHtml,
+        printableHtml: docHtml
+      };
+    }
+    // =========================================================================
+    // 7. APPLICATION STATE & DATABASE OPERATIONS
+    // =========================================================================
+    const state = {
+      settings: { ...DEFAULT_SETTINGS },
+      activeNav: 'home',
+      moreTab: 'architect',
+      architectTab: 'outline',
+      sidebarCollapsed: false,
+      activeProjectId: null,
+      activeChapterId: null,
+      selectedResearchProjectId: 'all',
+      selectedCharacterId: null,
+      selectedWorldId: null,
+      selectedIdeaType: 'all',
+      selectedDialogueCategory: 'all',
+      librarySearch: '',
+      libraryStatus: 'all',
+      libraryFolderId: 'all',
+      libraryFavoritesOnly: false,
+      libraryView: 'grid',
+      librarySort: 'updatedAt_desc',
+      showArchivedProjects: false,
+      editorFocusMode: false,
+      editorFullscreen: false,
+      editorToolbarOpen: true,
+      editorSubPanel: 'none',
+      editorFindQuery: '',
+      editorReplaceQuery: '',
+      compareRevA: '',
+      compareRevB: '',
+      quickNoteDraft: '',
+      locked: false,
+      lastActivityAt: Date.now(),
+      isOnline: navigator.onLine,
+      swUpdateAvailable: false,
+      deferredInstallPrompt: null,
+      modal: null,
+      toasts: [],
+      customTemplates: [],
+      projects: [],
+      chapters: [],
+      characters: [],
+      relationships: [],
+      scenes: [],
+      outlines: [],
+      plotEvents: [],
+      worldEntries: [],
+      ideas: [],
+      dialogues: [],
+      references: [],
+      annotations: [],
+      revisions: [],
+      sessions: [],
+      folders: []
+    };
+
+    let autosaveTimer = null;
+    let editorHasUnsavedChanges = false;
+    let editorSaveStatus = 'saved';
+    let editorSaveErrorMsg = '';
+    let isRendering = false;
+    let pendingRender = false;
+
+    function pushToast(message, type = 'info') {
+      const id = uid('toast');
+      state.toasts.push({ id, message, type });
+      renderApp();
+      setTimeout(() => {
+        state.toasts = state.toasts.filter(item => item.id !== id);
+        renderApp();
+      }, 3200);
+    }
+
+    function applyThemeAndAppearance() {
+      const s = state.settings;
+      const root = document.documentElement;
+      root.classList.remove('dark', 'light', 'sepia');
+      root.classList.add(s.theme || 'dark');
+      if (s.accent && s.accent !== 'brass') {
+        root.setAttribute('data-accent', s.accent);
+      } else {
+        root.removeAttribute('data-accent');
+      }
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        const bg = s.theme === 'light' ? '#f7f3eb' : s.theme === 'sepia' ? '#efe5d1' : '#121110';
+        metaTheme.setAttribute('content', bg);
+      }
+    }
+
+    async function loadAllData() {
+      try {
+        await db.open();
+        const savedSettings = await db.settings.get('app_settings');
+        state.settings = { ...DEFAULT_SETTINGS, ...(savedSettings || {}) };
+        state.editorToolbarOpen = state.settings.showToolbarDefault !== false;
+        state.editorFocusMode = Boolean(state.settings.focusModeDefault);
+
+        const [
+          projects, chapters, characters, relationships, scenes,
+          outlines, plotEvents, worldEntries, ideas, dialogues,
+          references, annotations, revisions, sessions, folders,
+          customTemplatesRow
+        ] = await Promise.all([
+          db.projects.toArray(),
+          db.chapters.toArray(),
+          db.characters.toArray(),
+          db.relationships.toArray(),
+          db.scenes.toArray(),
+          db.story_outlines.toArray(),
+          db.plot_events.toArray(),
+          db.world_entries.toArray(),
+          db.ideas.toArray(),
+          db.dialogues.toArray(),
+          db.references.toArray(),
+          db.annotations.toArray(),
+          db.revisions.toArray(),
+          db.writing_sessions.toArray(),
+          db.folders.toArray(),
+          db.settings.get('custom_templates')
+        ]);
+
+        state.projects = projects;
+        state.chapters = chapters;
+        state.characters = characters;
+        state.relationships = relationships;
+        state.scenes = scenes;
+        state.outlines = outlines;
+        state.plotEvents = plotEvents;
+        state.worldEntries = worldEntries;
+        state.ideas = ideas;
+        state.dialogues = dialogues;
+        state.references = references;
+        state.annotations = annotations;
+        state.revisions = revisions;
+        state.sessions = sessions;
+        state.folders = folders;
+        state.customTemplates = Array.isArray(customTemplatesRow?.items) ? customTemplatesRow.items : [];
+
+        if (state.settings.pinEnabled && state.settings.pinHash) {
+          state.locked = true;
+        }
+
+        if (!state.activeProjectId && state.projects.length > 0) {
+          const activeList = state.projects.filter(p => !p.archived).sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+          if (activeList[0]) {
+            state.activeProjectId = activeList[0].id;
+            const projChs = state.chapters
+              .filter(c => c.projectId === activeList[0].id && !c.archived)
+              .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+            if (projChs[0]) state.activeChapterId = projChs[0].id;
+          }
+        }
+
+        applyThemeAndAppearance();
+      } catch (err) {
+        console.error('DB init error:', err);
+        pushToast(
+          state.settings.language === 'en'
+            ? 'Local database could not be initialized. Check storage permissions.'
+            : 'Database lokal gagal dimuat. Periksa izin penyimpanan browser/perangkat.',
+          'error'
+        );
+      }
+    }
+
+    async function saveSettingsPatch(patch) {
+      try {
+        state.settings = { ...state.settings, ...patch, key: 'app_settings' };
+        await db.settings.put(state.settings);
+        applyThemeAndAppearance();
+        renderApp();
+        return true;
+      } catch (err) {
+        pushToast(
+          err?.name === 'QuotaExceededError'
+            ? 'Kapasitas penyimpanan penuh (Quota Exceeded).'
+            : 'Gagal menyimpan pengaturan.',
+          'error'
+        );
+        return false;
+      }
+    }
+
+    async function recordWritingSessionDelta(projectId, deltaWords) {
+      if (!deltaWords || deltaWords <= 0) return;
+      const key = todayKey();
+      const id = `sess_${key}_${projectId || 'general'}`;
+      const existing = await db.writing_sessions.get(id);
+      const updated = existing
+        ? { ...existing, wordsWritten: (existing.wordsWritten || 0) + deltaWords, updatedAt: nowIso() }
+        : { id, dateKey: key, projectId: projectId || 'general', wordsWritten: deltaWords, updatedAt: nowIso() };
+      await db.writing_sessions.put(updated);
+      const idx = state.sessions.findIndex(s => s.id === id);
+      if (idx >= 0) state.sessions[idx] = updated;
+      else state.sessions.push(updated);
+    }
+
+    async function recalculateProjectStats(projectId) {
+      const proj = state.projects.find(p => p.id === projectId);
+      if (!proj) return;
+      const projChs = state.chapters.filter(c => c.projectId === projectId && !c.archived);
+      const totalWords = projChs.reduce((sum, c) => sum + (c.wordCount || countWords(c.contentHtml || '', true)), 0);
+      const updated = {
+        ...proj,
+        wordCount: totalWords,
+        chapterCount: projChs.length,
+        updatedAt: nowIso()
+      };
+      await db.projects.put(updated);
+      state.projects = state.projects.map(p => (p.id === projectId ? updated : p));
+    }
+
+    async function maybeCreateSnapshot(chapter, kind = 'auto') {
+      if (!chapter) return;
+      const existingRevs = state.revisions
+        .filter(r => r.chapterId === chapter.id)
+        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+      const latest = existingRevs[0];
+      if (latest && latest.contentHtml === chapter.contentHtml && kind === 'auto') {
+        return;
+      }
+
+      if (kind === 'auto' && latest) {
+        const elapsed = Date.now() - new Date(latest.createdAt).getTime();
+        if (elapsed < 120000) return;
+      }
+
+      const rev = {
+        id: uid('rev'),
+        projectId: chapter.projectId,
+        chapterId: chapter.id,
+        chapterTitle: chapter.title || 'Bab',
+        kind,
+        label: kind === 'manual'
+          ? `Snapshot Manual • ${formatDate(nowIso(), state.settings.language)}`
+          : `Autosave • ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+        contentHtml: chapter.contentHtml || '',
+        wordCount: chapter.wordCount || countWords(chapter.contentHtml || '', true),
+        createdAt: nowIso()
+      };
+      await db.revisions.put(rev);
+      state.revisions.unshift(rev);
+    }
+    // =========================================================================
+    // 8. CRUD HANDLERS (PROJECTS, CHAPTERS, IDEAS, VAULT, WORLD, BACKUP, PIN)
+    // =========================================================================
+    async function createProject(data) {
+      try {
+        const proj = {
+          id: uid('proj'),
+          title: (data.title || 'Naskah Tanpa Judul').trim(),
+          type: data.type || 'Short Story',
+          status: data.status || 'Drafting',
+          genre: (data.genre || '').trim(),
+          synopsis: (data.synopsis || '').trim(),
+          tags: Array.isArray(data.tags) ? data.tags : String(data.tags || '').split(',').map(s => s.trim()).filter(Boolean),
+          coverGradient: data.coverGradient || 'linear-gradient(135deg, #2b231d 0%, #141210 100%)',
+          coverImageUrl: data.coverImageUrl || '',
+          folderId: data.folderId || '',
+          favorite: false,
+          archived: false,
+          isPrivate: Boolean(data.isPrivate),
+          notes: (data.notes || '').trim(),
+          wordCount: 0,
+          chapterCount: 0,
+          createdAt: nowIso(),
+          updatedAt: nowIso()
+        };
+
+        const firstChapter = {
+          id: uid('ch'),
+          projectId: proj.id,
+          title: data.firstChapterTitle || (state.settings.language === 'en' ? 'Chapter 1' : 'Bab 1'),
+          contentHtml: data.initialHtml || '<p></p>',
+          notes: '',
+          order: 0,
+          wordCount: countWords(data.initialHtml || '', true),
+          archived: false,
+          createdAt: nowIso(),
+          updatedAt: nowIso()
+        };
+
+        await db.transaction('rw', db.projects, db.chapters, db.story_outlines, async () => {
+          await db.projects.put(proj);
+          await db.chapters.put(firstChapter);
+          if (Array.isArray(data.outlineItems)) {
+            for (let i = 0; i < data.outlineItems.length; i++) {
+              await db.story_outlines.put({
+                id: uid('out'),
+                projectId: proj.id,
+                parentId: null,
+                title: data.outlineItems[i],
+                notes: '',
+                order: i,
+                done: false
+              });
+            }
+          }
+        });
+
+        state.projects.unshift(proj);
+        state.chapters.push(firstChapter);
+        state.activeProjectId = proj.id;
+        state.activeChapterId = firstChapter.id;
+        pushToast(state.settings.language === 'en' ? 'Project created.' : 'Proyek baru berhasil dibuat.', 'success');
+        renderApp();
+        return proj;
+      } catch (err) {
+        console.error(err);
+        pushToast('Gagal membuat proyek baru.', 'error');
+      }
+    }
+
+    async function updateProject(id, patch) {
+      const existing = state.projects.find(p => p.id === id);
+      if (!existing) return;
+      const updated = { ...existing, ...patch, updatedAt: nowIso() };
+      await db.projects.put(updated);
+      state.projects = state.projects.map(p => (p.id === id ? updated : p));
+      renderApp();
+    }
+
+    async function duplicateProject(id) {
+      const orig = state.projects.find(p => p.id === id);
+      if (!orig) return;
+      const newProjId = uid('proj');
+      const copyProj = {
+        ...orig,
+        id: newProjId,
+        title: `${orig.title} (${state.settings.language === 'en' ? 'Copy' : 'Salinan'})`,
+        createdAt: nowIso(),
+        updatedAt: nowIso()
+      };
+      const origChs = state.chapters.filter(c => c.projectId === id);
+      const copiedChs = origChs.map(c => ({
+        ...c,
+        id: uid('ch'),
+        projectId: newProjId,
+        createdAt: nowIso(),
+        updatedAt: nowIso()
+      }));
+
+      await db.transaction('rw', db.projects, db.chapters, async () => {
+        await db.projects.put(copyProj);
+        if (copiedChs.length) await db.chapters.bulkPut(copiedChs);
+      });
+
+      state.projects.unshift(copyProj);
+      state.chapters.push(...copiedChs);
+      pushToast(state.settings.language === 'en' ? 'Project duplicated.' : 'Proyek berhasil diduplikasi.', 'success');
+      renderApp();
+    }
+
+    async function deleteProjectPermanently(id) {
+      await db.transaction(
+        'rw',
+        [db.projects, db.chapters, db.characters, db.relationships, db.scenes, db.story_outlines, db.plot_events, db.world_entries, db.references, db.annotations, db.revisions],
+        async () => {
+          await db.projects.delete(id);
+          await db.chapters.where('projectId').equals(id).delete();
+          await db.characters.where('projectId').equals(id).delete();
+          await db.relationships.where('projectId').equals(id).delete();
+          await db.scenes.where('projectId').equals(id).delete();
+          await db.story_outlines.where('projectId').equals(id).delete();
+          await db.plot_events.where('projectId').equals(id).delete();
+          await db.world_entries.where('projectId').equals(id).delete();
+          await db.references.where('projectId').equals(id).delete();
+          await db.annotations.where('projectId').equals(id).delete();
+          await db.revisions.where('projectId').equals(id).delete();
+        }
+      );
+
+      state.projects = state.projects.filter(p => p.id !== id);
+      state.chapters = state.chapters.filter(c => c.projectId !== id);
+      state.characters = state.characters.filter(c => c.projectId !== id);
+      state.relationships = state.relationships.filter(r => r.projectId !== id);
+      state.scenes = state.scenes.filter(s => s.projectId !== id);
+      state.outlines = state.outlines.filter(o => o.projectId !== id);
+      state.plotEvents = state.plotEvents.filter(e => e.projectId !== id);
+      state.worldEntries = state.worldEntries.filter(w => w.projectId !== id);
+      state.references = state.references.filter(r => r.projectId !== id);
+      state.annotations = state.annotations.filter(a => a.projectId !== id);
+      state.revisions = state.revisions.filter(r => r.projectId !== id);
+
+      if (state.activeProjectId === id) {
+        const next = state.projects.find(p => !p.archived);
+        state.activeProjectId = next ? next.id : null;
+        state.activeChapterId = next
+          ? (state.chapters.find(c => c.projectId === next.id && !c.archived)?.id || null)
+          : null;
+      }
+
+      pushToast('Proyek dihapus permanen.', 'info');
+      renderApp();
+    }
+
+    async function createChapter(projectId, title) {
+      const existing = state.chapters.filter(c => c.projectId === projectId && !c.archived);
+      const nextOrder = existing.length ? Math.max(...existing.map(c => c.order ?? 0)) + 1 : 0;
+      const ch = {
+        id: uid('ch'),
+        projectId,
+        title: (title || `${state.settings.language === 'en' ? 'Chapter' : 'Bab'} ${existing.length + 1}`).trim(),
+        contentHtml: '<p></p>',
+        notes: '',
+        order: nextOrder,
+        wordCount: 0,
+        archived: false,
+        createdAt: nowIso(),
+        updatedAt: nowIso()
+      };
+      await db.chapters.put(ch);
+      state.chapters.push(ch);
+      state.activeProjectId = projectId;
+      state.activeChapterId = ch.id;
+      await recalculateProjectStats(projectId);
+      pushToast('Bab baru ditambahkan.', 'success');
+      renderApp();
+    }
+
+    async function flushEditorSave(manual = false) {
+      const ch = state.chapters.find(c => c.id === state.activeChapterId);
+      if (!ch) return;
+
+      const editorEl = document.getElementById('inkroom-editor-surface');
+      const nextHtml = editorEl ? editorEl.innerHTML : ch.contentHtml;
+      const nextWords = countWords(nextHtml, true);
+      const prevWords = ch.wordCount || countWords(ch.contentHtml || '', true);
+
+      editorSaveStatus = 'saving';
+      editorSaveErrorMsg = '';
+      renderSaveBadgeOnly();
+
+      try {
+        const updatedCh = {
+          ...ch,
+          contentHtml: nextHtml,
+          wordCount: nextWords,
+          updatedAt: nowIso()
+        };
+        await db.chapters.put(updatedCh);
+        state.chapters = state.chapters.map(item => (item.id === ch.id ? updatedCh : item));
+
+        const delta = nextWords - prevWords;
+        if (delta > 0) {
+          await recordWritingSessionDelta(ch.projectId, delta);
+        }
+
+        await recalculateProjectStats(ch.projectId);
+        await maybeCreateSnapshot(updatedCh, manual ? 'manual' : 'auto');
+
+        editorHasUnsavedChanges = false;
+        editorSaveStatus = 'saved';
+        renderSaveBadgeOnly();
+        if (manual) {
+          pushToast(state.settings.language === 'en' ? 'Saved manually.' : 'Naskah berhasil disimpan.', 'success');
+        }
+      } catch (err) {
+        console.error('Save error:', err);
+        editorSaveStatus = 'error';
+        editorSaveErrorMsg = err?.name === 'QuotaExceededError' ? 'Penyimpanan penuh' : 'Gagal menyimpan';
+        renderSaveBadgeOnly();
+        pushToast('Gagal menyimpan ke IndexedDB. Teks tetap aman di layar.', 'error');
+      }
+    }
+
+    function scheduleEditorAutosave() {
+      editorHasUnsavedChanges = true;
+      editorSaveStatus = 'unsaved';
+      renderSaveBadgeOnly();
+      if (autosaveTimer) clearTimeout(autosaveTimer);
+      const delay = Math.max(500, Number(state.settings.autosaveMs) || 1800);
+      autosaveTimer = setTimeout(() => {
+        flushEditorSave(false);
+      }, delay);
+    }
+
+    function renderSaveBadgeOnly() {
+      const badge = document.getElementById('editor-save-badge');
+      if (!badge) return;
+      const lang = state.settings.language;
+      if (editorSaveStatus === 'saving') {
+        badge.textContent = t('saving', lang);
+        badge.className = 'text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/25';
+      } else if (editorSaveStatus === 'unsaved') {
+        badge.textContent = t('unsaved', lang);
+        badge.className = 'text-xs px-2.5 py-1 rounded-full bg-stone-500/15 text-[var(--text-secondary)] border border-[var(--border-subtle)]';
+      } else if (editorSaveStatus === 'error') {
+        badge.textContent = editorSaveErrorMsg || t('saveError', lang);
+        badge.className = 'text-xs px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30';
+      } else {
+        badge.textContent = t('saved', lang);
+        badge.className = 'text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25';
+      }
+    }
+
+    async function exportFullDatabaseJson() {
+      try {
+        const payload = {
+          app: 'INKROOM',
+          schemaVersion: DB_VERSION,
+          exportedAt: nowIso(),
+          data: {
+            projects: state.projects,
+            chapters: state.chapters,
+            characters: state.characters,
+            relationships: state.relationships,
+            scenes: state.scenes,
+            story_outlines: state.outlines,
+            plot_events: state.plotEvents,
+            world_entries: state.worldEntries,
+            ideas: state.ideas,
+            dialogues: state.dialogues,
+            references: state.references,
+            annotations: state.annotations,
+            revisions: state.revisions,
+            writing_sessions: state.sessions,
+            folders: state.folders,
+            custom_templates: state.customTemplates,
+            settings: { ...state.settings, pinHash: '', pinSalt: '', pinEnabled: false }
+          }
+        };
+        const fname = `inkroom-backup-${todayKey()}.json`;
+        downloadBlob(JSON.stringify(payload, null, 2), fname, 'application/json');
+        await saveSettingsPatch({ lastBackupAt: nowIso() });
+        pushToast(`Cadangan ${fname} berhasil diunduh.`, 'success');
+      } catch (err) {
+        pushToast('Gagal mengekspor cadangan JSON.', 'error');
+      }
+    }
+
+    async function importDatabaseFromObject(parsed) {
+      if (!parsed || parsed.app !== 'INKROOM' || !parsed.data || typeof parsed.data !== 'object') {
+        throw new Error('Struktur file cadangan tidak valid.');
+      }
+      if (Number(parsed.schemaVersion) > DB_VERSION) {
+        throw new Error(`Versi skema cadangan (v${parsed.schemaVersion}) lebih baru dari aplikasi ini (v${DB_VERSION}).`);
+      }
+
+      const d = parsed.data;
+      await db.transaction(
+        'rw',
+        [
+          db.projects, db.chapters, db.characters, db.relationships, db.scenes,
+          db.story_outlines, db.plot_events, db.world_entries, db.ideas, db.dialogues,
+          db.references, db.annotations, db.revisions, db.writing_sessions, db.folders, db.settings
+        ],
+        async () => {
+          await Promise.all([
+            db.projects.clear(), db.chapters.clear(), db.characters.clear(),
+            db.relationships.clear(), db.scenes.clear(), db.story_outlines.clear(),
+            db.plot_events.clear(), db.world_entries.clear(), db.ideas.clear(),
+            db.dialogues.clear(), db.references.clear(), db.annotations.clear(),
+            db.revisions.clear(), db.writing_sessions.clear(), db.folders.clear()
+          ]);
+
+          if (Array.isArray(d.projects) && d.projects.length) await db.projects.bulkPut(d.projects);
+          if (Array.isArray(d.chapters) && d.chapters.length) await db.chapters.bulkPut(d.chapters);
+          if (Array.isArray(d.characters) && d.characters.length) await db.characters.bulkPut(d.characters);
+          if (Array.isArray(d.relationships) && d.relationships.length) await db.relationships.bulkPut(d.relationships);
+          if (Array.isArray(d.scenes) && d.scenes.length) await db.scenes.bulkPut(d.scenes);
+          if (Array.isArray(d.story_outlines) && d.story_outlines.length) await db.story_outlines.bulkPut(d.story_outlines);
+          if (Array.isArray(d.plot_events) && d.plot_events.length) await db.plot_events.bulkPut(d.plot_events);
+          if (Array.isArray(d.world_entries) && d.world_entries.length) await db.world_entries.bulkPut(d.world_entries);
+          if (Array.isArray(d.ideas) && d.ideas.length) await db.ideas.bulkPut(d.ideas);
+          if (Array.isArray(d.dialogues) && d.dialogues.length) await db.dialogues.bulkPut(d.dialogues);
+          if (Array.isArray(d.references) && d.references.length) await db.references.bulkPut(d.references);
+          if (Array.isArray(d.annotations) && d.annotations.length) await db.annotations.bulkPut(d.annotations);
+          if (Array.isArray(d.revisions) && d.revisions.length) await db.revisions.bulkPut(d.revisions);
+          if (Array.isArray(d.writing_sessions) && d.writing_sessions.length) await db.writing_sessions.bulkPut(d.writing_sessions);
+          if (Array.isArray(d.folders) && d.folders.length) await db.folders.bulkPut(d.folders);
+          if (Array.isArray(d.custom_templates)) {
+            await db.settings.put({ key: 'custom_templates', items: d.custom_templates });
+          }
+          if (d.settings && typeof d.settings === 'object') {
+            const merged = { ...DEFAULT_SETTINGS, ...d.settings, key: 'app_settings', pinHash: '', pinSalt: '', pinEnabled: false };
+            await db.settings.put(merged);
+          }
+        }
+      );
+
+      await loadAllData();
+      pushToast('Seluruh data berhasil dipulihkan dari cadangan.', 'success');
+      renderApp();
+    }
+
+    // =========================================================================
+    // 9. UI RENDERING ENGINE (DASHBOARD, LIBRARY, EDITOR, MODULES, SETTINGS)
+    // =========================================================================
+    function getGreeting() {
+      const h = new Date().getHours();
+      const lang = state.settings.language;
+      if (h < 11) return t('greetingMorning', lang);
+      if (h < 15) return t('greetingAfternoon', lang);
+      if (h < 18) return t('greetingEvening', lang);
+      return t('greetingNight', lang);
+    }
+
+    function getTodayWords() {
+      const key = todayKey();
+      return state.sessions
+        .filter(s => s.dateKey === key)
+        .reduce((sum, s) => sum + (s.wordsWritten || 0), 0);
+    }
+
+    function getWritingStreak() {
+      const activeDays = new Set(
+        state.sessions.filter(s => (s.wordsWritten || 0) > 0).map(s => s.dateKey)
+      );
+      let streak = 0;
+      const cursor = new Date();
+      if (!activeDays.has(todayKey(cursor))) {
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      while (activeDays.has(todayKey(cursor))) {
+        streak += 1;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      return streak;
+    }
+
+    function renderLockScreen() {
+      return `
+        <div class="min-h-screen flex items-center justify-center p-6">
+          <div class="ink-card rounded-3xl p-7 max-w-sm w-full text-center space-y-5 anim-enter">
+            <div class="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-[var(--ink-accent-soft)] text-[var(--ink-accent)]">
+              <i data-lucide="lock" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h1 class="font-display text-2xl font-semibold">INKROOM</h1>
+              <p class="text-sm text-[var(--text-secondary)] mt-1">${escapeHtml(t('tagline', state.settings.language))}</p>
+            </div>
+            <form id="unlock-pin-form" class="space-y-3">
+              <input id="unlock-pin-input" type="password" inputmode="numeric" maxlength="12"
+                placeholder="Masukkan PIN..." required
+                class="w-full px-4 py-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-center tracking-widest text-base focus:outline-none focus:border-[var(--ink-accent)]" />
+              <button type="submit" class="w-full py-3 rounded-xl font-medium text-white ink-btn-press" style="background: var(--ink-accent)">
+                Buka Studio
+              </button>
+            </form>
+            <p class="text-[11px] text-[var(--text-muted)] leading-relaxed">
+              Kunci PIN membantu mencegah akses kasual di layar; perlindungan PIN saja tidak mengenkripsi database mentah di perangkat.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboard() {
+      const lang = state.settings.language;
+      const activeProjects = state.projects.filter(p => !p.archived);
+      const completedCount = activeProjects.filter(p => p.status === 'Completed').length;
+      const totalWords = activeProjects.reduce((s, p) => s + (p.wordCount || 0), 0);
+      const todayWords = getTodayWords();
+      const goal = Math.max(50, Number(state.settings.dailyGoal) || 500);
+      const goalPct = Math.min(100, Math.round((todayWords / goal) * 100));
+      const streak = getWritingStreak();
+
+      const recentProjects = [...activeProjects]
+        .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+        .slice(0, 4);
+
+      const continueProj = recentProjects[0] || null;
+      const recentIdeas = [...state.ideas]
+        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+        .slice(0, 3);
+
+      const recentRevs = [...state.revisions]
+        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+        .slice(0, 4);
+
+      const last7Days = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() - (6 - i));
+        const key = todayKey(d);
+        const words = state.sessions
+          .filter(s => s.dateKey === key)
+          .reduce((sum, s) => sum + (s.wordsWritten || 0), 0);
+        return { key, label: d.toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', { weekday: 'short' }), words };
+      });
+      const max7 = Math.max(100, ...last7Days.map(d => d.words), goal);
+
+      const last28Days = Array.from({ length: 28 }, (_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() - (27 - i));
+        const key = todayKey(d);
+        const words = state.sessions
+          .filter(s => s.dateKey === key)
+          .reduce((sum, s) => sum + (s.wordsWritten || 0), 0);
+        return { key, words };
+      });
+
+      return `
+        <div class="space-y-6 anim-enter">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p class="text-xs uppercase tracking-widest text-[var(--ink-accent)] font-medium">${escapeHtml(formatDate(new Date(), lang))}</p>
+              <h1 class="font-display text-2xl sm:text-3xl font-semibold mt-1">${escapeHtml(getGreeting())}, ${escapeHtml(state.settings.writerName || 'Penulis')}</h1>
+              <p class="text-sm text-[var(--text-secondary)] mt-0.5">${escapeHtml(t('tagline', lang))}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button data-action="open-new-project" class="px-4 py-2.5 rounded-xl text-sm font-medium text-white ink-btn-press flex items-center gap-2" style="background: var(--ink-accent)">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>${escapeHtml(t('newProject', lang))}</span>
+              </button>
+              <button data-action="quick-capture-idea" class="px-3.5 py-2.5 rounded-xl text-sm font-medium ink-card ink-btn-press flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-4 h-4 text-[var(--ink-accent)]"></i>
+                <span>Ide</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-7 ink-card ink-card-interactive rounded-2xl p-5 flex flex-col justify-between gap-4">
+              <div>
+                <span class="text-[11px] uppercase tracking-wider text-[var(--ink-accent)] font-semibold">${escapeHtml(t('continueWriting', lang))}</span>
+                ${continueProj ? `
+                  <h2 class="font-display text-xl sm:text-2xl font-semibold mt-1">${escapeHtml(continueProj.title)}</h2>
+                  <p class="text-xs text-[var(--text-secondary)] mt-1">${escapeHtml(continueProj.type)} • ${escapeHtml(continueProj.status)} • ${(continueProj.wordCount || 0).toLocaleString()} kata</p>
+                  <p class="text-sm text-[var(--text-secondary)] mt-3 line-clamp-2">${escapeHtml(continueProj.synopsis || 'Belum ada sinopsis.')}</p>
+                ` : `
+                  <h2 class="font-display text-xl font-semibold mt-1">Belum ada naskah aktif</h2>
+                  <p class="text-sm text-[var(--text-secondary)] mt-1">Mulai cerita pendek, fanfiksi, one-shot, atau bab pertama Anda sekarang.</p>
+                `}
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)]">
+                <span class="text-xs text-[var(--text-muted)]">Runtun menulis: <strong class="text-[var(--text-primary)]">${streak} hari</strong></span>
+                <button data-action="open-editor-project" data-project-id="${continueProj ? continueProj.id : ''}"
+                  class="px-4 py-2 rounded-xl text-xs font-semibold text-white ink-btn-press" style="background: var(--ink-accent)">
+                  ${continueProj ? 'Buka Editor' : 'Buat Naskah Pertama'}
+                </button>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 grid grid-cols-2 gap-3">
+              <button data-nav="library" class="ink-card ink-card-interactive rounded-2xl p-4 text-left">
+                <p class="text-xs text-[var(--text-muted)]">${escapeHtml(t('totalProjects', lang))}</p>
+                <p class="font-display text-2xl font-semibold mt-1">${activeProjects.length}</p>
+              </button>
+              <button data-nav="more" data-more="analytics" class="ink-card ink-card-interactive rounded-2xl p-4 text-left">
+                <p class="text-xs text-[var(--text-muted)]">${escapeHtml(t('totalWords', lang))}</p>
+                <p class="font-display text-2xl font-semibold mt-1">${totalWords.toLocaleString()}</p>
+              </button>
+              <button data-nav="library" class="ink-card ink-card-interactive rounded-2xl p-4 text-left">
+                <p class="text-xs text-[var(--text-muted)]">${escapeHtml(t('completedStories', lang))}</p>
+                <p class="font-display text-2xl font-semibold mt-1">${completedCount}</p>
+              </button>
+              <button data-nav="more" data-more="settings" class="ink-card ink-card-interactive rounded-2xl p-4 text-left">
+                <p class="text-xs text-[var(--text-muted)]">${escapeHtml(t('dailyTarget', lang))}</p>
+                <p class="font-display text-2xl font-semibold mt-1">${todayWords}<span class="text-xs font-sans text-[var(--text-muted)]">/${goal}</span></p>
+                <div class="w-full h-1.5 rounded-full bg-[var(--bg-elevated)] mt-2 overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300" style="width:${goalPct}%; background: var(--ink-accent)"></div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="ink-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display text-base font-semibold">${escapeHtml(t('weeklyProgress', lang))}</h3>
+                <span class="text-xs text-[var(--text-muted)]">${todayWords} kata hari ini</span>
+              </div>
+              <div class="grid grid-cols-7 gap-2 items-end h-32 pt-3">
+                ${last7Days.map(d => {
+                  const hPct = Math.max(6, Math.round((d.words / max7) * 100));
+                  return `
+                    <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                      <span class="text-[10px] text-[var(--text-muted)]">${d.words || ''}</span>
+                      <div class="w-full rounded-t-lg transition-all duration-300" style="height:${hPct}%; background:${d.words > 0 ? 'var(--ink-accent)' : 'var(--bg-elevated)'}"></div>
+                      <span class="text-[11px] text-[var(--text-secondary)]">${d.label}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="ink-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display text-base font-semibold">${escapeHtml(t('writingCalendar', lang))}</h3>
+                <span class="text-xs text-[var(--text-muted)]">28 hari</span>
+              </div>
+              <div class="grid grid-cols-7 gap-1.5">
+                ${last28Days.map(day => {
+                  const intensity = day.words === 0 ? 'var(--bg-elevated)'
+                    : day.words < goal * 0.5 ? 'color-mix(in srgb, var(--ink-accent) 40%, transparent)'
+                    : day.words < goal ? 'color-mix(in srgb, var(--ink-accent) 70%, transparent)'
+                    : 'var(--ink-accent)';
+                  return `<div title="${day.key}: ${day.words} kata" class="h-6 rounded-md" style="background:${intensity}"></div>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="ink-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display text-base font-semibold">${escapeHtml(t('quickNotes', lang))}</h3>
+                <button id="save-quick-note-btn" class="text-xs font-medium text-[var(--ink-accent)]">Simpan Ide</button>
+              </div>
+              <textarea id="quick-note-textarea" rows="4" placeholder="Tulis kilasan adegan, dialog, atau premise cepat..."
+                class="w-full rounded-xl p-3 text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:outline-none focus:border-[var(--ink-accent)]">${escapeHtml(state.quickNoteDraft)}</textarea>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="ink-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display text-base font-semibold">${escapeHtml(t('recentIdeas', lang))}</h3>
+                <button data-nav="ideas" class="text-xs text-[var(--ink-accent)]">Lihat semua</button>
+              </div>
+              ${recentIdeas.length ? recentIdeas.map(idea => `
+                <div class="p-3 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)]">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] uppercase tracking-wider text-[var(--ink-accent)] font-medium">${escapeHtml(idea.type)}</span>
+                    <span class="text-[11px] text-[var(--text-muted)]">${escapeHtml(formatDate(idea.createdAt, lang))}</span>
+                  </div>
+                  <p class="text-sm font-medium mt-1">${escapeHtml(idea.title || idea.content)}</p>
+                </div>
+              `).join('') : `<p class="text-sm text-[var(--text-muted)]">Belum ada ide tersimpan. Klik tombol <strong>Ide</strong> di atas untuk menangkap inspirasi.</p>`}
+            </div>
+
+            <div class="ink-card rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display text-base font-semibold">${escapeHtml(t('recentActivities', lang))}</h3>
+                <button data-nav="more" data-more="archive" class="text-xs text-[var(--ink-accent)]">Arsip & Revisi</button>
+              </div>
+              ${recentRevs.length ? recentRevs.map(rev => `
+                <div class="p-3 rounded-xl bg-[var(--bg-elevated)]/70 border border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="text-sm font-medium truncate">${escapeHtml(rev.chapterTitle || 'Bab')} — ${escapeHtml(rev.label || 'Snapshot')}</p>
+                    <p class="text-xs text-[var(--text-muted)]">${rev.wordCount || 0} kata • ${escapeHtml(formatDate(rev.createdAt, lang))}</p>
+                  </div>
+                </div>
+              `).join('') : `<p class="text-sm text-[var(--text-muted)]">Snapshot revisi akan muncul otomatis saat Anda menulis di Ruang Tulis.</p>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLibrary() {
+      const lang = state.settings.language;
+      const q = (state.librarySearch || '').toLowerCase().trim();
+      let list = state.projects.filter(p => (state.showArchivedProjects ? Boolean(p.archived) : !p.archived));
+
+      if (state.libraryStatus !== 'all') {
+        list = list.filter(p => p.status === state.libraryStatus);
+      }
+      if (state.libraryFolderId !== 'all') {
+        list = list.filter(p => p.folderId === state.libraryFolderId);
+      }
+      if (state.libraryFavoritesOnly) {
+        list = list.filter(p => Boolean(p.favorite));
+      }
+      if (q) {
+        list = list.filter(p =>
+          (p.title || '').toLowerCase().includes(q) ||
+          (p.genre || '').toLowerCase().includes(q) ||
+          (p.synopsis || '').toLowerCase().includes(q) ||
+          (p.tags || []).some(tag => tag.toLowerCase().includes(q))
+        );
+      }
+
+      if (state.librarySort === 'title_asc') {
+        list.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+      } else if (state.librarySort === 'words_desc') {
+        list.sort((a, b) => (b.wordCount || 0) - (a.wordCount || 0));
+      } else {
+        list.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+      }
+
+      return `
+        <div class="space-y-5 anim-enter">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="font-display text-2xl sm:text-3xl font-semibold">${lang === 'en' ? 'My Library' : 'Pustaka Naskah'}</h1>
+              <p class="text-sm text-[var(--text-secondary)]">Kelola cerita pendek, fanfiksi, one-shot, multi-bab, AU, dan puisi secara lokal.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button data-action="create-folder" class="px-3 py-2.5 rounded-xl text-xs font-medium ink-card ink-btn-press">Folder Baru</button>
+              <button data-action="open-new-project" class="px-4 py-2.5 rounded-xl text-sm font-medium text-white ink-btn-press flex items-center gap-1.5" style="background: var(--ink-accent)">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>${escapeHtml(t('newProject', lang))}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ink-card rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap gap-2">
+              <input id="lib-search-input" type="search" value="${escapeHtml(state.librarySearch)}"
+                placeholder="${escapeHtml(t('searchPlaceholder', lang))}"
+                class="flex-1 min-w-[200px] px-3.5 py-2.5 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)] focus:outline-none focus:border-[var(--ink-accent)]" />
+              <select id="lib-status-select" class="px-3 py-2.5 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                <option value="all" ${state.libraryStatus === 'all' ? 'selected' : ''}>${escapeHtml(t('allStatuses', lang))}</option>
+                ${['Planning', 'Drafting', 'Editing', 'On Hold', 'Completed'].map(st =>
+                  `<option value="${st}" ${state.libraryStatus === st ? 'selected' : ''}>${st}</option>`
+                ).join('')}
+              </select>
+              <select id="lib-sort-select" class="px-3 py-2.5 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                <option value="updatedAt_desc" ${state.librarySort === 'updatedAt_desc' ? 'selected' : ''}>Terakhir Diperbarui</option>
+                <option value="words_desc" ${state.librarySort === 'words_desc' ? 'selected' : ''}>Jumlah Kata Terbanyak</option>
+                <option value="title_asc" ${state.librarySort === 'title_asc' ? 'selected' : ''}>Judul A–Z</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button data-lib-folder="all" class="px-2.5 py-1 rounded-lg ${state.libraryFolderId === 'all' ? 'bg-[var(--ink-accent)] text-white' : 'bg-[var(--bg-elevated)]'}">Semua Folder</button>
+                ${state.folders.map(f => `
+                  <button data-lib-folder="${f.id}" class="px-2.5 py-1 rounded-lg ${state.libraryFolderId === f.id ? 'bg-[var(--ink-accent)] text-white' : 'bg-[var(--bg-elevated)]'}">${escapeHtml(f.name)}</button>
+                `).join('')}
+                <button id="lib-fav-toggle" class="px-2.5 py-1 rounded-lg ${state.libraryFavoritesOnly ? 'bg-[var(--ink-accent)] text-white' : 'bg-[var(--bg-elevated)]'}">Favorit</button>
+                <button id="lib-archived-toggle" class="px-2.5 py-1 rounded-lg ${state.showArchivedProjects ? 'bg-[var(--ink-accent)] text-white' : 'bg-[var(--bg-elevated)]'}">Diarsipkan</button>
+              </div>
+              <div class="flex items-center gap-1">
+                <button data-lib-view="grid" class="p-2 rounded-lg ${state.libraryView === 'grid' ? 'bg-[var(--ink-accent)] text-white' : 'bg-[var(--bg-elevated)]'}"><i data-lucide="layout-grid" class="w-4 h-4"></i></button>
+                <button data-lib-view="list" class="p-2 rounded-lg ${state.libraryView === 'list' ? 'bg-[var(--ink-accent)] text-white' : 'bg-[var(--bg-elevated)]'}"><i data-lucide="list" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          </div>
+
+          ${list.length ? `
+            <div class="${state.libraryView === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-3'}">
+              ${list.map(p => `
+                <div class="ink-card ink-card-interactive rounded-2xl overflow-hidden flex ${state.libraryView === 'list' ? 'flex-row items-center justify-between p-4 gap-4' : 'flex-col'}">
+                  ${state.libraryView === 'grid' ? `
+                    <div class="h-28 p-4 flex flex-col justify-between relative" style="background:${p.coverImageUrl ? `url('${escapeHtml(p.coverImageUrl)}') center/cover` : (p.coverGradient || 'linear-gradient(135deg,#2b231d,#141210)')}">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-black/45 text-white backdrop-blur-sm">${escapeHtml(p.type)}</span>
+                        <button data-action="toggle-fav-project" data-id="${p.id}" class="p-1.5 rounded-full bg-black/45 text-white">
+                          <i data-lucide="heart" class="w-3.5 h-3.5 ${p.favorite ? 'fill-current text-amber-300' : ''}"></i>
+                        </button>
+                      </div>
+                      <span class="text-[11px] px-2 py-0.5 rounded-md bg-black/50 text-amber-100 w-fit">${escapeHtml(p.status)}</span>
+                    </div>
+                  ` : ''}
+                  <div class="${state.libraryView === 'grid' ? 'p-4 flex-1 flex flex-col justify-between gap-3' : 'flex-1 min-w-0'}">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <h3 class="font-display text-lg font-semibold truncate">${escapeHtml(p.title)}</h3>
+                        ${p.isPrivate ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">Privat</span>` : ''}
+                      </div>
+                      <p class="text-xs text-[var(--text-muted)] mt-0.5">${escapeHtml(p.genre || 'Umum')} • ${(p.wordCount || 0).toLocaleString()} kata • ${p.chapterCount || 1} bab</p>
+                      <p class="text-xs text-[var(--text-secondary)] mt-2 line-clamp-2">${escapeHtml(p.synopsis || 'Belum ada sinopsis.')}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-xs">
+                      <button data-action="open-editor-project" data-project-id="${p.id}" class="px-3 py-1.5 rounded-lg font-medium text-white ink-btn-press" style="background: var(--ink-accent)">Tulis</button>
+                      <div class="flex items-center gap-1">
+                        <button data-action="edit-project" data-id="${p.id}" title="Edit" class="p-1.5 rounded-lg hover:bg-[var(--bg-elevated)]"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        <button data-action="duplicate-project" data-id="${p.id}" title="Duplikasi" class="p-1.5 rounded-lg hover:bg-[var(--bg-elevated)]"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+                        <button data-action="export-project-modal" data-id="${p.id}" title="Ekspor" class="p-1.5 rounded-lg hover:bg-[var(--bg-elevated)]"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>
+                        <button data-action="delete-project-confirm" data-id="${p.id}" title="Hapus" class="p-1.5 rounded-lg hover:bg-rose-500/15 text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="ink-card rounded-2xl p-10 text-center space-y-2">
+              <p class="font-display text-lg font-semibold">Pustaka masih kosong atau tidak ada yang cocok</p>
+              <p class="text-sm text-[var(--text-secondary)]">Buat proyek baru untuk memulai naskah atau ubah filter pencarian Anda.</p>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderEditor() {
+      const lang = state.settings.language;
+      const activeProjects = state.projects.filter(p => !p.archived);
+      const proj = activeProjects.find(p => p.id === state.activeProjectId) || activeProjects[0] || null;
+
+      if (!proj) {
+        return `
+          <div class="ink-card rounded-2xl p-8 text-center space-y-4 anim-enter">
+            <h1 class="font-display text-2xl font-semibold">Ruang Tulis</h1>
+            <p class="text-sm text-[var(--text-secondary)] max-w-md mx-auto">Anda belum memiliki proyek naskah. Buat proyek pertama Anda untuk mulai menulis bab dengan autosave lokal.</p>
+            <button data-action="open-new-project" class="px-5 py-2.5 rounded-xl text-sm font-medium text-white ink-btn-press" style="background: var(--ink-accent)">Buat Proyek Baru</button>
+          </div>
+        `;
+      }
+
+      if (state.activeProjectId !== proj.id) state.activeProjectId = proj.id;
+      const projChapters = state.chapters
+        .filter(c => c.projectId === proj.id && !c.archived)
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      const ch = projChapters.find(c => c.id === state.activeChapterId) || projChapters[0] || null;
+      if (ch && state.activeChapterId !== ch.id) state.activeChapterId = ch.id;
+
+      const words = ch ? countWords(ch.contentHtml || '', true) : 0;
+      const plainText = ch ? stripHtml(ch.contentHtml || '') : '';
+      const chars = plainText.length;
+      const readMin = estimateReadMinutes(words);
+      const fontClass = state.settings.fontFamily === 'reading' ? 'font-reading'
+        : state.settings.fontFamily === 'sans' ? 'font-sans' : 'font-editorial';
+      const maxWidthClass = state.settings.writingWidth === 'narrow' ? 'max-w-xl'
+        : state.settings.writingWidth === 'wide' ? 'max-w-4xl' : 'max-w-2xl';
+
+      const analysis = state.editorSubPanel === 'assistant'
+        ? analyzeManuscript(plainText, state.characters.filter(c => c.projectId === proj.id))
+        : null;
+
+      const chRevisions = ch
+        ? state.revisions.filter(r => r.chapterId === ch.id).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+        : [];
+
+      return `
+        <div class="${state.editorFullscreen ? 'fixed inset-0 z-50 bg-[var(--bg-canvas)] overflow-y-auto p-4 sm:p-6' : 'space-y-4'} anim-enter">
+          <div class="ink-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <select id="editor-project-select" class="px-3 py-2 rounded-xl text-sm font-medium bg-[var(--bg-elevated)] border border-[var(--border-subtle)] max-w-[200px]">
+                ${activeProjects.map(p => `<option value="${p.id}" ${p.id === proj.id ? 'selected' : ''}>${escapeHtml(p.title)}</option>`).join('')}
+              </select>
+              <select id="editor-chapter-select" class="px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)] max-w-[180px]">
+                ${projChapters.map(c => `<option value="${c.id}" ${ch && c.id === ch.id ? 'selected' : ''}>${escapeHtml(c.title)}</option>`).join('')}
+              </select>
+              <button data-action="new-chapter" data-project-id="${proj.id}" class="p-2 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]" title="Bab Baru">
+                <i data-lucide="file-plus" class="w-4 h-4"></i>
+              </button>
+              <span id="editor-save-badge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">${escapeHtml(t('saved', lang))}</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="editor-manual-save-btn" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]">Simpan</button>
+              <button id="editor-toggle-toolbar-btn" class="px-2.5 py-1.5 rounded-xl text-xs bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]">Format</button>
+              <button id="editor-focus-btn" class="px-2.5 py-1.5 rounded-xl text-xs ${state.editorFocusMode ? 'bg-[var(--ink-accent)] text-white' : 'bg-[var(--bg-elevated)]'}">Fokus</button>
+              <button id="editor-fullscreen-btn" class="p-2 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]" title="Layar Penuh">
+                <i data-lucide="${state.editorFullscreen ? 'minimize-2' : 'maximize-2'}" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <button data-editor-panel="${state.editorSubPanel === 'find' ? 'none' : 'find'}" class="px-3 py-1.5 rounded-xl ${state.editorSubPanel === 'find' ? 'bg-[var(--ink-accent)] text-white' : 'ink-card'}">Cari & Ganti</button>
+            <button data-editor-panel="${state.editorSubPanel === 'notes' ? 'none' : 'notes'}" class="px-3 py-1.5 rounded-xl ${state.editorSubPanel === 'notes' ? 'bg-[var(--ink-accent)] text-white' : 'ink-card'}">Catatan Bab</button>
+            <button data-editor-panel="${state.editorSubPanel === 'assistant' ? 'none' : 'assistant'}" class="px-3 py-1.5 rounded-xl ${state.editorSubPanel === 'assistant' ? 'bg-[var(--ink-accent)] text-white' : 'ink-card'}">Asisten Lokal</button>
+            <button data-editor-panel="${state.editorSubPanel === 'revisions' ? 'none' : 'revisions'}" class="px-3 py-1.5 rounded-xl ${state.editorSubPanel === 'revisions' ? 'bg-[var(--ink-accent)] text-white' : 'ink-card'}">Revisi (${chRevisions.length})</button>
+            <button data-action="export-project-modal" data-id="${proj.id}" class="px-3 py-1.5 rounded-xl ink-card">Ekspor</button>
+          </div>
+
+          ${state.editorToolbarOpen ? `
+            <div class="ink-card rounded-2xl p-2.5 flex items-center gap-1 overflow-x-auto no-scrollbar">
+              <button data-cmd="undo" class="p-2 rounded-lg hover:bg-[var(--bg-elevated)]" title="Undo"><i data-lucide="undo-2" class="w-4 h-4"></i></button>
+              <button data-cmd="redo" class="p-2 rounded-lg hover:bg-[var(--bg-elevated)]" title="Redo"><i data-lucide="redo-2" class="w-4 h-4"></i></button>
+              <span class="w-px h-5 bg-[var(--border-subtle)] mx-1"></span>
+              <button data-cmd="bold" class="px-2.5 py-1.5 rounded-lg hover:bg-[var(--bg-elevated)] font-bold text-sm">B</button>
+              <button data-cmd="italic" class="px-2.5 py-1.5 rounded-lg hover:bg-[var(--bg-elevated)] italic font-serif text-sm">I</button>
+              <button data-cmd="underline" class="px-2.5 py-1.5 rounded-lg hover:bg-[var(--bg-elevated)] underline text-sm">U</button>
+              <button data-cmd="strikeThrough" class="px-2.5 py-1.5 rounded-lg hover:bg-[var(--bg-elevated)] line-through text-sm">S</button>
+              <span class="w-px h-5 bg-[var(--border-subtle)] mx-1"></span>
+              <button data-cmd="formatBlock" data-val="H2" class="px-2 py-1.5 rounded-lg hover:bg-[var(--bg-elevated)] text-xs font-semibold">H2</button>
+              <button data-cmd="formatBlock" data-val="P" class="px-2 py-1.5 rounded-lg hover:bg-[var(--bg-elevated)] text-xs">P</button>
+              <button data-cmd="formatBlock" data-val="BLOCKQUOTE" class="px-2 py-1.5 rounded-lg hover:bg-[var(--bg-elevated)] text-xs">Kutipan</button>
+              <button data-cmd="insertUnorderedList" class="p-2 rounded-lg hover:bg-[var(--bg-elevated)]"><i data-lucide="list" class="w-4 h-4"></i></button>
+              <button data-cmd="insertOrderedList" class="p-2 rounded-lg hover:bg-[var(--bg-elevated)]"><i data-lucide="list-ordered" class="w-4 h-4"></i></button>
+              <button data-cmd="insertHorizontalRule" class="px-2 py-1.5 rounded-lg hover:bg-[var(--bg-elevated)] text-xs">---</button>
+              <button id="insert-scene-sep-btn" class="px-2.5 py-1.5 rounded-lg hover:bg-[var(--bg-elevated)] text-xs whitespace-nowrap">* * *</button>
+              <span class="w-px h-5 bg-[var(--border-subtle)] mx-1"></span>
+              <button data-font-delta="-1" class="px-2 py-1 rounded-lg bg-[var(--bg-elevated)] text-xs">A-</button>
+              <button data-font-delta="1" class="px-2 py-1 rounded-lg bg-[var(--bg-elevated)] text-xs">A+</button>
+            </div>
+          ` : ''}
+
+          ${state.editorSubPanel === 'find' ? `
+            <div class="ink-card rounded-2xl p-4 flex flex-wrap gap-2 items-center">
+              <input id="editor-find-input" type="text" value="${escapeHtml(state.editorFindQuery)}" placeholder="Cari kata..."
+                class="px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex-1 min-w-[140px]" />
+              <input id="editor-replace-input" type="text" value="${escapeHtml(state.editorReplaceQuery)}" placeholder="Ganti dengan..."
+                class="px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex-1 min-w-[140px]" />
+              <button id="editor-replace-all-btn" class="px-3.5 py-2 rounded-xl text-xs font-medium text-white" style="background: var(--ink-accent)">Ganti Semua</button>
+            </div>
+          ` : ''}
+
+          ${state.editorSubPanel === 'notes' && ch ? `
+            <div class="ink-card rounded-2xl p-4 space-y-2">
+              <label class="text-xs font-semibold uppercase tracking-wider text-[var(--ink-accent)]">Catatan Khusus Bab Ini</label>
+              <textarea id="chapter-notes-textarea" rows="3" placeholder="Tulis catatan adegan, sudut pandang, atau pengingat revisi..."
+                class="w-full rounded-xl p-3 text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">${escapeHtml(ch.notes || '')}</textarea>
+            </div>
+          ` : ''}
+
+          ${state.editorSubPanel === 'revisions' && ch ? `
+            <div class="ink-card rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display text-base font-semibold">Riwayat Revisi Bab</h3>
+                <button id="create-manual-snapshot-btn" class="px-3 py-1.5 rounded-xl text-xs font-medium text-white" style="background: var(--ink-accent)">Buat Snapshot Manual</button>
+              </div>
+              ${chRevisions.length ? chRevisions.map(r => `
+                <div class="p-3 rounded-xl bg-[var(--bg-elevated)] flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <p class="font-medium">${escapeHtml(r.label)}</p>
+                    <p class="text-[var(--text-muted)]">${r.wordCount || 0} kata • ${escapeHtml(formatDate(r.createdAt, lang))}</p>
+                  </div>
+                  <button data-restore-rev="${r.id}" class="px-3 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] font-medium">Pulihkan</button>
+                </div>
+              `).join('') : `<p class="text-xs text-[var(--text-muted)]">Belum ada snapshot untuk bab ini.</p>`}
+            </div>
+          ` : ''}
+
+          ${state.editorSubPanel === 'assistant' && analysis ? `
+            <div class="ink-card rounded-2xl p-4 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-display text-base font-semibold">Asisten Naskah Lokal (Analisis Deterministik, Bukan AI)</h3>
+                <span class="text-xs text-[var(--text-muted)]">Dialog ${analysis.dialogueRatio}% • Narasi ${100 - analysis.dialogueRatio}% • Rata-rata ${analysis.avgSentenceLength} kata/kalimat</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-[var(--bg-elevated)] space-y-1.5">
+                  <p class="font-semibold">Kata Berulang (≥4x)</p>
+                  ${analysis.repeatedWords.length ? analysis.repeatedWords.map(w => `<span class="inline-block mr-2 px-2 py-0.5 rounded bg-[var(--bg-surface)]">${escapeHtml(w.word)} (${w.count})</span>`).join('') : '<p class="text-[var(--text-muted)]">Tidak ada pengulangan kata berlebih.</p>'}
+                </div>
+                <div class="p-3 rounded-xl bg-[var(--bg-elevated)] space-y-1.5">
+                  <p class="font-semibold">Kalimat Panjang (≥30 kata)</p>
+                  ${analysis.longSentences.length ? analysis.longSentences.map(s => `<p class="text-[var(--text-secondary)]">Kalimat #${s.index} (${s.words} kata): "${escapeHtml(s.preview)}..."</p>`).join('') : '<p class="text-[var(--text-muted)]">Panjang kalimat terukur nyaman dibaca.</p>'}
+                </div>
+                <div class="p-3 rounded-xl bg-[var(--bg-elevated)] space-y-1.5">
+                  <p class="font-semibold">Tanda Baca & Ejaan Umum</p>
+                  ${[...analysis.punctuationNotes, ...analysis.spellingNotes.map(sp => `"${sp.token}" → saran "${sp.suggestion}" (${sp.lang})`)].slice(0, 6).map(msg => `<p class="text-[var(--text-secondary)]">• ${escapeHtml(msg)}</p>`).join('') || '<p class="text-[var(--text-muted)]">Tidak ditemukan catatan tanda baca/ejaan dasar.</p>'}
+                </div>
+                <div class="p-3 rounded-xl bg-[var(--bg-elevated)] space-y-1.5">
+                  <p class="font-semibold">Kemunculan Karakter Proyek</p>
+                  ${analysis.characterMentions.length ? analysis.characterMentions.map(cm => `<p class="text-[var(--text-secondary)]">${escapeHtml(cm.name)}: <strong>${cm.count}</strong> kali</p>`).join('') : '<p class="text-[var(--text-muted)]">Tambahkan karakter di Brankas Karakter untuk memantau kemunculannya.</p>'}
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="ink-card rounded-3xl p-5 sm:p-8 min-h-[58vh]">
+            <div class="${maxWidthClass} mx-auto space-y-4">
+              <input id="editor-chapter-title-input" type="text" value="${escapeHtml(ch ? ch.title : '')}"
+                placeholder="Judul Bab..."
+                class="w-full bg-transparent font-display text-2xl sm:text-3xl font-semibold focus:outline-none border-b border-transparent focus:border-[var(--border-subtle)] pb-2" />
+              <div id="inkroom-editor-surface" contenteditable="true"
+                data-placeholder="Mulai tulis cerita Anda di sini..."
+                class="editor-surface ${fontClass} focus:outline-none min-h-[45vh]"
+                style="font-size:${Number(state.settings.fontSize) || 18}px; line-height:${Number(state.settings.lineHeight) || 1.85};">${ch ? (ch.contentHtml || '<p></p>') : '<p></p>'}</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)] px-1">
+            <span>Bab ini: <strong class="text-[var(--text-primary)]">${words.toLocaleString()}</strong> kata • ${chars.toLocaleString()} karakter • ~${readMin} mnt baca</span>
+            <span>Total naskah: <strong class="text-[var(--text-primary)]">${(proj.wordCount || 0).toLocaleString()}</strong> kata</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderIdeas() {
+      const lang = state.settings.language;
+      const types = ['all', 'Story premise', 'Plot idea', 'Scene idea', 'Character idea', 'Ending idea', 'Dialogue idea', 'Title idea', 'Inspiration', 'Random thought'];
+      const filtered = state.ideas
+        .filter(i => state.selectedIdeaType === 'all' || i.type === state.selectedIdeaType)
+        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+      return `
+        <div class="space-y-5 anim-enter">
+          <div>
+            <h1 class="font-display text-2xl sm:text-3xl font-semibold">${lang === 'en' ? 'Idea Garden' : 'Taman Ide'}</h1>
+            <p class="text-sm text-[var(--text-secondary)]">Tangkap premis, adegan, dialog, atau percikan inspirasi dan ubah menjadi proyek kapan saja.</p>
+          </div>
+
+          <form id="new-idea-form" class="ink-card rounded-2xl p-4 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input id="idea-title-input" type="text" placeholder="Judul singkat ide (opsional)..."
+                class="px-3.5 py-2.5 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+              <select id="idea-type-select" class="px-3.5 py-2.5 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                ${types.filter(x => x !== 'all').map(tp => `<option value="${tp}">${tp}</option>`).join('')}
+              </select>
+              <input id="idea-tags-input" type="text" placeholder="Tag (pisah koma)..."
+                class="px-3.5 py-2.5 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+            </div>
+            <textarea id="idea-content-input" rows="2" required placeholder="Tulis ide cerita Anda..."
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"></textarea>
+            <div class="flex justify-end">
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white ink-btn-press" style="background: var(--ink-accent)">Simpan Ide</button>
+            </div>
+          </form>
+
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${types.map(tp => `
+              <button data-idea-filter="${tp}" class="px-3 py-1.5 rounded-xl text-xs whitespace-nowrap ${state.selectedIdeaType === tp ? 'bg-[var(--ink-accent)] text-white font-medium' : 'ink-card'}">
+                ${tp === 'all' ? 'Semua' : tp}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${filtered.length ? filtered.map(idea => `
+              <div class="ink-card rounded-2xl p-4 flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] uppercase tracking-wider font-semibold text-[var(--ink-accent)]">${escapeHtml(idea.type)}</span>
+                    <span class="text-[11px] text-[var(--text-muted)]">${escapeHtml(formatDate(idea.createdAt, lang))}</span>
+                  </div>
+                  ${idea.title ? `<h3 class="font-display text-base font-semibold mt-1">${escapeHtml(idea.title)}</h3>` : ''}
+                  <p class="text-sm text-[var(--text-secondary)] mt-1 whitespace-pre-line">${escapeHtml(idea.content)}</p>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)] text-xs">
+                  <button data-convert-idea="${idea.id}" class="px-3 py-1.5 rounded-lg font-medium text-white ink-btn-press" style="background: var(--ink-accent)">Jadikan Proyek</button>
+                  <button data-delete-idea="${idea.id}" class="text-rose-400 hover:underline">Hapus</button>
+                </div>
+              </div>
+            `).join('') : `<div class="ink-card rounded-2xl p-8 text-center col-span-2 text-sm text-[var(--text-muted)]">Belum ada ide pada kategori ini.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMoreModule() {
+      const lang = state.settings.language;
+      const tabs = [
+        { id: 'architect', label: 'Story Architect' },
+        { id: 'characters', label: 'Character Vault' },
+        { id: 'relationships', label: 'Relationship Map' },
+        { id: 'world', label: 'Worldbuilding' },
+        { id: 'dialogues', label: 'Dialogue Bank' },
+        { id: 'research', label: 'Research Room' },
+        { id: 'templates', label: 'Templates' },
+        { id: 'analytics', label: 'Analytics' },
+        { id: 'archive', label: 'Archive & Backup' },
+        { id: 'settings', label: 'Settings' }
+      ];
+
+      const activeProjects = state.projects.filter(p => !p.archived);
+      const currentProj = activeProjects.find(p => p.id === state.activeProjectId) || activeProjects[0] || null;
+      const projId = currentProj ? currentProj.id : '';
+
+      let bodyHtml = '';
+
+      if (state.moreTab === 'architect') {
+        const outlines = state.outlines.filter(o => o.projectId === projId).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        const scenes = state.scenes.filter(s => s.projectId === projId).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        const twists = state.plotEvents.filter(e => e.projectId === projId);
+        const structureBeats = ['Beginning', 'Inciting incident', 'Rising action', 'Conflict', 'Climax', 'Falling action', 'Resolution'];
+
+        bodyHtml = `
+          <div class="space-y-4">
+            <div class="ink-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-medium">Proyek Aktif: <strong>${escapeHtml(currentProj ? currentProj.title : 'Belum ada proyek')}</strong></span>
+              <div class="flex gap-1.5">
+                ${['outline', 'structure', 'scenes', 'twists'].map(sub => `
+                  <button data-arch-tab="${sub}" class="px-3 py-1.5 rounded-xl text-xs ${state.architectTab === sub ? 'bg-[var(--ink-accent)] text-white' : 'bg-[var(--bg-elevated)]'}">${sub.toUpperCase()}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            ${state.architectTab === 'outline' ? `
+              <div class="ink-card rounded-2xl p-4 space-y-3">
+                <form id="add-outline-form" class="flex gap-2">
+                  <input id="outline-title-input" type="text" required placeholder="Tambah poin kerangka cerita (outline)..."
+                    class="flex-1 px-3.5 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+                  <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white" style="background: var(--ink-accent)">Tambah</button>
+                </form>
+                <div class="space-y-2">
+                  ${outlines.length ? outlines.map(o => `
+                    <div class="p-3 rounded-xl bg-[var(--bg-elevated)] flex items-center justify-between gap-2 text-sm">
+                      <label class="flex items-center gap-2.5 flex-1 cursor-pointer">
+                        <input type="checkbox" data-toggle-outline="${o.id}" ${o.done ? 'checked' : ''} class="rounded" />
+                        <span class="${o.done ? 'line-through text-[var(--text-muted)]' : ''}">${escapeHtml(o.title)}</span>
+                      </label>
+                      <button data-del-outline="${o.id}" class="text-xs text-rose-400">Hapus</button>
+                    </div>
+                  `).join('') : '<p class="text-xs text-[var(--text-muted)]">Belum ada item outline untuk proyek ini.</p>'}
+                </div>
+              </div>
+            ` : ''}
+
+            ${state.architectTab === 'structure' ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${structureBeats.map(beat => {
+                  const found = twists.find(e => e.beat === beat);
+                  return `
+                    <div class="ink-card rounded-2xl p-4 space-y-2">
+                      <p class="text-xs uppercase tracking-wider font-semibold text-[var(--ink-accent)]">${beat}</p>
+                      <textarea data-beat-note="${beat}" rows="2" placeholder="Catatan bagian ${beat}..."
+                        class="w-full rounded-xl p-2.5 text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">${escapeHtml(found ? found.description : '')}</textarea>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+
+            ${state.architectTab === 'scenes' ? `
+              <div class="ink-card rounded-2xl p-4 space-y-3">
+                <form id="add-scene-form" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input id="scene-title-input" type="text" required placeholder="Judul adegan..." class="px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+                  <input id="scene-loc-input" type="text" placeholder="Lokasi adegan..." class="px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+                  <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white" style="background: var(--ink-accent)">Simpan Adegan</button>
+                </form>
+                <div class="space-y-2">
+                  ${scenes.length ? scenes.map(sc => `
+                    <div class="p-3 rounded-xl bg-[var(--bg-elevated)] flex items-center justify-between gap-2 text-sm">
+                      <div>
+                        <p class="font-medium">${escapeHtml(sc.title)}</p>
+                        <p class="text-xs text-[var(--text-muted)]">Lokasi: ${escapeHtml(sc.location || '-')} • Status: ${escapeHtml(sc.status || 'Planned')}</p>
+                      </div>
+                      <button data-del-scene="${sc.id}" class="text-xs text-rose-400">Hapus</button>
+                    </div>
+                  `).join('') : '<p class="text-xs text-[var(--text-muted)]">Belum ada adegan terjadwal.</p>'}
+                </div>
+              </div>
+            ` : ''}
+
+            ${state.architectTab === 'twists' ? `
+              <div class="ink-card rounded-2xl p-4 space-y-3">
+                <form id="add-twist-form" class="flex flex-wrap gap-2">
+                  <input id="twist-title-input" type="text" required placeholder="Plot twist / peristiwa linimasa..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+                  <select id="twist-status-select" class="px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                    <option value="Planned">Direncanakan</option>
+                    <option value="Revealed">Sudah Terungkap</option>
+                  </select>
+                  <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white" style="background: var(--ink-accent)">Catat Twist</button>
+                </form>
+                <div class="space-y-2">
+                  ${twists.filter(e => e.isTwist).map(tw => `
+                    <div class="p-3 rounded-xl bg-[var(--bg-elevated)] flex items-center justify-between text-sm">
+                      <span>${escapeHtml(tw.description)}</span>
+                      <span class="text-xs px-2.5 py-0.5 rounded-full bg-[var(--bg-surface)]">${escapeHtml(tw.twistStatus || 'Planned')}</span>
+                    </div>
+                  `).join('') || '<p class="text-xs text-[var(--text-muted)]">Belum ada plot twist dicatat.</p>'}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      } else if (state.moreTab === 'characters') {
+        const chars = state.characters.filter(c => !projId || c.projectId === projId);
+        bodyHtml = `
+          <div class="space-y-4">
+            <form id="add-character-form" class="ink-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input id="char-name-input" type="text" required placeholder="Nama karakter..." class="px-3.5 py-2.5 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+              <input id="char-role-input" type="text" placeholder="Kategori / Peran (mis. Utama, Antagonis)..." class="px-3.5 py-2.5 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-white" style="background: var(--ink-accent)">Tambah Karakter</button>
+              <textarea id="char-bio-input" rows="2" placeholder="Kepribadian, motivasi, rahasia, atau alur karakter..." class="sm:col-span-3 px-3.5 py-2.5 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"></textarea>
+            </form>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${chars.length ? chars.map(c => `
+                <div class="ink-card rounded-2xl p-4 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <h3 class="font-display text-base font-semibold">${escapeHtml(c.name)}</h3>
+                    <span class="text-xs text-[var(--ink-accent)]">${escapeHtml(c.category || 'Karakter')}</span>
+                  </div>
+                  <p class="text-xs text-[var(--text-secondary)] whitespace-pre-line">${escapeHtml(c.personality || c.background || 'Belum ada deskripsi.')}</p>
+                </div>
+              `).join('') : '<div class="ink-card rounded-2xl p-6 text-sm text-[var(--text-muted)]">Belum ada karakter pada proyek ini.</div>'}
+            </div>
+          </div>
+        `;
+      } else if (state.moreTab === 'relationships') {
+        const chars = state.characters.filter(c => !projId || c.projectId === projId);
+        const rels = state.relationships.filter(r => !projId || r.projectId === projId);
+        const charMap = Object.fromEntries(chars.map(c => [c.id, c.name]));
+        bodyHtml = `
+          <div class="ink-card rounded-2xl p-4 space-y-4">
+            <h3 class="font-display text-base font-semibold">Peta Relasi Karakter</h3>
+            ${chars.length >= 2 ? `
+              <form id="add-rel-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <select id="rel-src" class="px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  ${chars.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}
+                </select>
+                <select id="rel-type" class="px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  ${['Friends', 'Family', 'Rivals', 'Enemies', 'Partners', 'Romantic relationships', 'Allies', 'Mentors'].map(rt => `<option value="${rt}">${rt}</option>`).join('')}
+                </select>
+                <select id="rel-tgt" class="px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  ${chars.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}
+                </select>
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white" style="background: var(--ink-accent)">Hubungkan</button>
+              </form>
+            ` : '<p class="text-xs text-[var(--text-muted)]">Tambahkan minimal 2 karakter di Brankas Karakter untuk membuat relasi.</p>'}
+
+            <div class="space-y-2">
+              ${rels.length ? rels.map(r => `
+                <div class="p-3 rounded-xl bg-[var(--bg-elevated)] flex items-center justify-between text-sm">
+                  <span><strong>${escapeHtml(charMap[r.sourceId] || 'Tokoh A')}</strong> — <span class="text-[var(--ink-accent)]">${escapeHtml(r.type)}</span> → <strong>${escapeHtml(charMap[r.targetId] || 'Tokoh B')}</strong></span>
+                </div>
+              `).join('') : '<p class="text-xs text-[var(--text-muted)]">Belum ada relasi tercatat.</p>'}
+            </div>
+          </div>
+        `;
+      } else if (state.moreTab === 'world') {
+        const entries = state.worldEntries.filter(w => !projId || w.projectId === projId);
+        bodyHtml = `
+          <div class="space-y-4">
+            <form id="add-world-form" class="ink-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input id="world-title-input" type="text" required placeholder="Judul entri dunia..." class="px-3.5 py-2.5 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+              <select id="world-cat-select" class="px-3.5 py-2.5 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                ${['Locations', 'Kingdoms', 'Cities', 'Organizations', 'History', 'Lore', 'Rules', 'Systems', 'Items', 'Events', 'Terminology'].map(cat => `<option value="${cat}">${cat}</option>`).join('')}
+              </select>
+              <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-white" style="background: var(--ink-accent)">Simpan Entri</button>
+              <textarea id="world-desc-input" rows="2" placeholder="Deskripsi aturan, lokasi, lore, atau istilah..." class="sm:col-span-3 px-3.5 py-2.5 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"></textarea>
+            </form>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${entries.map(w => `
+                <div class="ink-card rounded-2xl p-4 space-y-1">
+                  <span class="text-[11px] uppercase tracking-wider text-[var(--ink-accent)] font-semibold">${escapeHtml(w.category)}</span>
+                  <h3 class="font-display text-base font-semibold">${escapeHtml(w.title)}</h3>
+                  <p class="text-xs text-[var(--text-secondary)] whitespace-pre-line">${escapeHtml(w.description || '')}</p>
+                </div>
+              `).join('') || '<div class="ink-card rounded-2xl p-6 text-sm text-[var(--text-muted)]">Ensiklopedia dunia masih kosong.</div>'}
+            </div>
+          </div>
+        `;
+      } else if (state.moreTab === 'dialogues') {
+        const filteredDlg = state.dialogues.filter(d => state.selectedDialogueCategory === 'all' || d.category === state.selectedDialogueCategory);
+        bodyHtml = `
+          <div class="space-y-4">
+            <form id="add-dialogue-form" class="ink-card rounded-2xl p-4 space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="dlg-speaker-input" type="text" placeholder="Pembicara (opsional)..." class="px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+                <select id="dlg-cat-select" class="px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  ${['Romance', 'Drama', 'Angst', 'Comedy', 'Mystery', 'Conflict', 'Monologue', 'Opening lines', 'Closing lines'].map(c => `<option value="${c}">${c}</option>`).join('')}
+                </select>
+              </div>
+              <textarea id="dlg-text-input" rows="2" required placeholder="Tulis kutipan dialog..." class="w-full px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"></textarea>
+              <div class="flex justify-end">
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white" style="background: var(--ink-accent)">Simpan Dialog</button>
+              </div>
+            </form>
+            <div class="space-y-2.5">
+              ${filteredDlg.map(d => `
+                <div class="ink-card rounded-2xl p-4 flex items-start justify-between gap-3">
+                  <div>
+                    <span class="text-[11px] uppercase tracking-wider text-[var(--ink-accent)] font-semibold">${escapeHtml(d.category)} ${d.speaker ? '• ' + escapeHtml(d.speaker) : ''}</span>
+                    <p class="font-editorial text-base mt-1">"${escapeHtml(d.text)}"</p>
+                  </div>
+                  <button data-copy-dlg="${encodeURIComponent(d.text)}" class="px-3 py-1.5 rounded-xl text-xs bg-[var(--bg-elevated)] shrink-0">Salin</button>
+                </div>
+              `).join('') || '<div class="ink-card rounded-2xl p-6 text-sm text-[var(--text-muted)]">Belum ada dialog tersimpan.</div>'}
+            </div>
+          </div>
+        `;
+      } else if (state.moreTab === 'research') {
+        bodyHtml = `
+          <div class="space-y-4">
+            <form id="add-ref-form" class="ink-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input id="ref-title-input" type="text" required placeholder="Judul catatan / referensi..." class="px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+              <select id="ref-type-select" class="px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                ${['Text note', 'URL', 'Vocabulary', 'Location', 'Character ref', 'Writing research'].map(rt => `<option value="${rt}">${rt}</option>`).join('')}
+              </select>
+              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white" style="background: var(--ink-accent)">Simpan Riset</button>
+              <textarea id="ref-body-input" rows="2" placeholder="Catatan riset lokal, tautan URL, atau kosakata..." class="sm:col-span-3 px-3 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"></textarea>
+            </form>
+            <div class="space-y-2.5">
+              ${state.references.map(r => `
+                <div class="ink-card rounded-2xl p-4 space-y-1">
+                  <span class="text-[11px] uppercase tracking-wider text-[var(--ink-accent)] font-semibold">${escapeHtml(r.type)}</span>
+                  <h3 class="font-display text-base font-semibold">${escapeHtml(r.title)}</h3>
+                  <p class="text-xs text-[var(--text-secondary)] whitespace-pre-line">${escapeHtml(r.content || '')}</p>
+                </div>
+              `).join('') || '<div class="ink-card rounded-2xl p-6 text-sm text-[var(--text-muted)]">Belum ada catatan riset lokal.</div>'}
+            </div>
+          </div>
+        `;
+      } else if (state.moreTab === 'templates') {
+        const allTemplates = [...BUILTIN_TEMPLATES, ...state.customTemplates];
+        bodyHtml = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${allTemplates.map(tpl => `
+              <div class="ink-card rounded-2xl p-4 flex flex-col justify-between gap-3">
+                <div>
+                  <span class="text-[11px] uppercase tracking-wider text-[var(--ink-accent)] font-semibold">${escapeHtml(tpl.genre)} • ${escapeHtml(tpl.format)}</span>
+                  <h3 class="font-display text-lg font-semibold mt-1">${escapeHtml(tpl.name)}</h3>
+                  <ul class="text-xs text-[var(--text-secondary)] mt-2 space-y-1 list-disc list-inside">
+                    ${(tpl.outline || []).map(item => `<li>${escapeHtml(item)}</li>`).join('')}
+                  </ul>
+                </div>
+                <button data-use-template="${tpl.id}" class="w-full py-2 rounded-xl text-xs font-semibold text-white ink-btn-press" style="background: var(--ink-accent)">Gunakan Template Jadi Proyek</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.moreTab === 'analytics') {
+        const totalWords = activeProjects.reduce((s, p) => s + (p.wordCount || 0), 0);
+        const totalChapters = state.chapters.filter(c => !c.archived).length;
+        const completed = activeProjects.filter(p => p.status === 'Completed').length;
+        const sessionTotals = state.sessions.map(s => s.wordsWritten || 0).filter(n => n > 0);
+        const avgSession = sessionTotals.length ? Math.round(sessionTotals.reduce((a, b) => a + b, 0) / sessionTotals.length) : 0;
+
+        bodyHtml = `
+          <div class="space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="ink-card rounded-2xl p-4"><p class="text-xs text-[var(--text-muted)]">Total Kata</p><p class="font-display text-2xl font-semibold mt-1">${totalWords.toLocaleString()}</p></div>
+              <div class="ink-card rounded-2xl p-4"><p class="text-xs text-[var(--text-muted)]">Total Proyek</p><p class="font-display text-2xl font-semibold mt-1">${activeProjects.length}</p></div>
+              <div class="ink-card rounded-2xl p-4"><p class="text-xs text-[var(--text-muted)]">Selesai</p><p class="font-display text-2xl font-semibold mt-1">${completed}</p></div>
+              <div class="ink-card rounded-2xl p-4"><p class="text-xs text-[var(--text-muted)]">Rata-rata / Sesi</p><p class="font-display text-2xl font-semibold mt-1">${avgSession}</p></div>
+            </div>
+            <div class="ink-card rounded-2xl p-4 space-y-2.5">
+              <h3 class="font-display text-base font-semibold">Total Bab Tercatat: ${totalChapters} • Runtun: ${getWritingStreak()} hari</h3>
+              ${activeProjects.length ? activeProjects.map(p => `
+                <div class="p-3 rounded-xl bg-[var(--bg-elevated)] flex items-center justify-between text-xs">
+                  <span class="font-medium">${escapeHtml(p.title)}</span>
+                  <span>${(p.wordCount || 0).toLocaleString()} kata • ${escapeHtml(p.status)}</span>
+                </div>
+              `).join('') : '<p class="text-xs text-[var(--text-muted)]">Belum ada data statistik penulisan.</p>'}
+            </div>
+          </div>
+        `;
+      } else if (state.moreTab === 'archive') {
+        const archivedProjects = state.projects.filter(p => p.archived);
+        bodyHtml = `
+          <div class="space-y-4">
+            <div class="ink-card rounded-2xl p-4 space-y-3">
+              <h3 class="font-display text-base font-semibold">Cadangan & Pemulihan Database (JSON)</h3>
+              <p class="text-xs text-[var(--text-secondary)]">Unduh seluruh proyek, bab, karakter, dunia, ide, revisi, dan pengaturan ke penyimpanan perangkat, atau pulihkan dari file cadangan JSON.</p>
+              <div class="flex flex-wrap gap-2">
+                <button id="backup-export-json-btn" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-white ink-btn-press" style="background: var(--ink-accent)">Unduh Cadangan JSON</button>
+                <label class="px-4 py-2.5 rounded-xl text-xs font-medium ink-card cursor-pointer">
+                  <span>Pulihkan dari JSON</span>
+                  <input id="backup-import-file-input" type="file" accept="application/json,.json" class="hidden" />
+                </label>
+              </div>
+              <p class="text-[11px] text-[var(--text-muted)]">Cadangan terakhir: ${escapeHtml(state.settings.lastBackupAt ? formatDate(state.settings.lastBackupAt, lang) : 'Belum pernah')}</p>
+            </div>
+
+            <div class="ink-card rounded-2xl p-4 space-y-2.5">
+              <h3 class="font-display text-base font-semibold">Proyek Diarsipkan (${archivedProjects.length})</h3>
+              ${archivedProjects.length ? archivedProjects.map(p => `
+                <div class="p-3 rounded-xl bg-[var(--bg-elevated)] flex items-center justify-between text-xs">
+                  <span>${escapeHtml(p.title)}</span>
+                  <button data-unarchive-project="${p.id}" class="px-3 py-1 rounded-lg bg-[var(--bg-surface)] font-medium">Kembalikan</button>
+                </div>
+              `).join('') : '<p class="text-xs text-[var(--text-muted)]">Tidak ada proyek yang diarsipkan.</p>'}
+            </div>
+          </div>
+        `;
+      } else if (state.moreTab === 'settings') {
+        const s = state.settings;
+        bodyHtml = `
+          <div class="ink-card rounded-2xl p-5 space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="text-xs font-medium text-[var(--text-secondary)]">Nama Penulis</label>
+                <input id="set-writer-name" type="text" value="${escapeHtml(s.writerName || '')}" class="mt-1 w-full px-3.5 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-[var(--text-secondary)]">Bahasa / Language</label>
+                <select id="set-language" class="mt-1 w-full px-3.5 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  <option value="id" ${s.language === 'id' ? 'selected' : ''}>Bahasa Indonesia (Default)</option>
+                  <option value="en" ${s.language === 'en' ? 'selected' : ''}>English</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-medium text-[var(--text-secondary)]">Tema Tampilan</label>
+                <select id="set-theme" class="mt-1 w-full px-3.5 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  <option value="dark" ${s.theme === 'dark' ? 'selected' : ''}>Dark (Charcoal / Warm Black)</option>
+                  <option value="light" ${s.theme === 'light' ? 'selected' : ''}>Light (Ivory)</option>
+                  <option value="sepia" ${s.theme === 'sepia' ? 'selected' : ''}>Sepia</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-medium text-[var(--text-secondary)]">Aksen Warna</label>
+                <select id="set-accent" class="mt-1 w-full px-3.5 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                  <option value="brass" ${s.accent === 'brass' ? 'selected' : ''}>Muted Brown / Brass</option>
+                  <option value="forest" ${s.accent === 'forest' ? 'selected' : ''}>Forest Green</option>
+                  <option value="amber" ${s.accent === 'amber' ? 'selected' : ''}>Warm Amber</option>
+                  <option value="plum" ${s.accent === 'plum' ? 'selected' : ''}>Plum</option>
+                  <option value="slate" ${s.accent === 'slate' ? 'selected' : ''}>Slate</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-medium text-[var(--text-secondary)]">Target Kata Harian</label>
+                <input id="set-daily-goal" type="number" min="50" step="50" value="${Number(s.dailyGoal) || 500}" class="mt-1 w-full px-3.5 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-[var(--text-secondary)]">Ukuran Huruf Editor (px)</label>
+                <input id="set-font-size" type="number" min="14" max="28" value="${Number(s.fontSize) || 18}" class="mt-1 w-full px-3.5 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-[var(--border-subtle)] space-y-3">
+              <h3 class="font-display text-base font-semibold">Kunci PIN Opsional (Web Crypto SHA-256)</h3>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="set-pin-input" type="password" inputmode="numeric" maxlength="12" placeholder="Setel PIN baru (min 4 digit)..." class="px-3.5 py-2 rounded-xl text-sm bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+                <button id="save-pin-btn" class="px-4 py-2 rounded-xl text-xs font-semibold text-white" style="background: var(--ink-accent)">Aktifkan / Perbarui PIN</button>
+                ${s.pinEnabled ? `<button id="disable-pin-btn" class="px-3 py-2 rounded-xl text-xs bg-rose-500/15 text-rose-400">Nonaktifkan PIN</button>` : ''}
+                ${s.pinEnabled ? `<button id="lock-now-btn" class="px-3 py-2 rounded-xl text-xs bg-[var(--bg-elevated)]">Kunci Sekarang</button>` : ''}
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button id="save-settings-btn" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white ink-btn-press" style="background: var(--ink-accent)">Simpan Pengaturan</button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-5 anim-enter">
+          <div>
+            <h1 class="font-display text-2xl sm:text-3xl font-semibold">${lang === 'en' ? 'More Studio Tools' : 'Ruang Studio Lainnya'}</h1>
+            <p class="text-sm text-[var(--text-secondary)]">Perencanaan cerita, karakter, relasi, dunia, dialog, riset, template, statistik, cadangan, dan pengaturan.</p>
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${tabs.map(tb => `
+              <button data-more-tab="${tb.id}" class="px-3.5 py-2 rounded-xl text-xs whitespace-nowrap ${state.moreTab === tb.id ? 'bg-[var(--ink-accent)] text-white font-semibold' : 'ink-card'}">
+                ${escapeHtml(tb.label)}
+              </button>
+            `).join('')}
+          </div>
+          ${bodyHtml}
+        </div>
+      `;
+    }
+
+    function renderModal() {
+      if (!state.modal) return '';
+      if (state.modal.type === 'new-project' || state.modal.type === 'edit-project') {
+        const isEdit = state.modal.type === 'edit-project';
+        const p = isEdit ? state.projects.find(x => x.id === state.modal.id) : null;
+        return `
+          <div id="modal-backdrop" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="ink-card rounded-3xl p-6 max-w-lg w-full space-y-4 max-h-[90vh] overflow-y-auto anim-enter">
+              <div class="flex items-center justify-between">
+                <h2 class="font-display text-xl font-semibold">${isEdit ? 'Edit Proyek' : 'Proyek Baru'}</h2>
+                <button id="close-modal-btn" class="p-1.5 rounded-lg hover:bg-[var(--bg-elevated)]"><i data-lucide="x" class="w-4 h-4"></i></button>
+              </div>
+              <form id="project-modal-form" data-mode="${state.modal.type}" data-id="${p ? p.id : ''}" class="space-y-3 text-sm">
+                <div>
+                  <label class="text-xs text-[var(--text-secondary)]">Judul Naskah</label>
+                  <input name="title" type="text" required value="${escapeHtml(p ? p.title : '')}" placeholder="Judul cerita..." class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="text-xs text-[var(--text-secondary)]">Jenis</label>
+                    <select name="type" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                      ${['Short Story', 'Fanfiction', 'One-shot', 'Multi-chapter story', 'Series', 'Original Fiction', 'Alternate Universe', 'Poetry', 'Other'].map(tp =>
+                        `<option value="${tp}" ${p && p.type === tp ? 'selected' : ''}>${tp}</option>`
+                      ).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="text-xs text-[var(--text-secondary)]">Status</label>
+                    <select name="status" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+                      ${['Planning', 'Drafting', 'Editing', 'On Hold', 'Completed'].map(st =>
+                        `<option value="${st}" ${p && p.status === st ? 'selected' : ''}>${st}</option>`
+                      ).join('')}
+                    </select>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="text-xs text-[var(--text-secondary)]">Genre</label>
+                    <input name="genre" type="text" value="${escapeHtml(p ? p.genre || '' : '')}" placeholder="Romance, Angst, Fantasy..." class="mt-1 w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+                  </div>
+                  <div>
+                    <label class="text-xs text-[var(--text-secondary)]">Tag (pisah koma)</label>
+                    <input name="tags" type="text" value="${escapeHtml(p ? (p.tags || []).join(', ') : '')}" placeholder="slowburn, au, hujan" class="mt-1 w-full px-3 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]" />
+                  </div>
+                </div>
+                <div>
+                  <label class="text-xs text-[var(--text-secondary)]">Sinopsis</label>
+                  <textarea name="synopsis" rows="3" placeholder="Ringkasan cerita..." class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">${escapeHtml(p ? p.synopsis || '' : '')}</textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                  <button type="button" id="cancel-modal-btn" class="px-4 py-2 rounded-xl text-xs bg-[var(--bg-elevated)]">Batal</button>
+                  <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold text-white" style="background: var(--ink-accent)">Simpan</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.modal.type === 'export-project') {
+        const p = state.projects.find(x => x.id === state.modal.id);
+        if (!p) return '';
+        return `
+          <div id="modal-backdrop" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="ink-card rounded-3xl p-6 max-w-md w-full space-y-4 anim-enter">
+              <div class="flex items-center justify-between">
+                <h2 class="font-display text-xl font-semibold">Ekspor Naskah</h2>
+                <button id="close-modal-btn" class="p-1.5 rounded-lg hover:bg-[var(--bg-elevated)]"><i data-lucide="x" class="w-4 h-4"></i></button>
+              </div>
+              <p class="text-xs text-[var(--text-secondary)]">Pilih format ekspor untuk <strong>${escapeHtml(p.title)}</strong>:</p>
+              <label class="flex items-center gap-2 text-xs">
+                <input id="export-include-meta" type="checkbox" checked />
+                <span>Sertakan metadata (judul, jenis, status, sinopsis)</span>
+              </label>
+              <div class="grid grid-cols-2 gap-2 text-xs font-medium">
+                <button data-do-export="${p.id}" data-fmt="txt" class="p-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-left">TXT (.txt)</button>
+                <button data-do-export="${p.id}" data-fmt="md" class="p-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-left">Markdown (.md)</button>
+                <button data-do-export="${p.id}" data-fmt="doc" class="p-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-left">Word Doc (.doc)</button>
+                <button data-do-export="${p.id}" data-fmt="pdf" class="p-3 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-left">PDF / Cetak</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return '';
+    }
+
+    function renderApp() {
+      if (isRendering) {
+        pendingRender = true;
+        return;
+      }
+      isRendering = true;
+
+      try {
+        const root = document.getElementById('app');
+        if (!root) return;
+
+        if (state.locked && state.settings.pinEnabled && state.settings.pinHash) {
+          root.innerHTML = renderLockScreen() + renderToasts();
+          if (window.lucide) window.lucide.createIcons();
+          bindEvents();
+          return;
+        }
+
+        const lang = state.settings.language;
+        const navItems = [
+          { id: 'home', label: t('navHome', lang), icon: 'home' },
+          { id: 'library', label: t('navLibrary', lang), icon: 'book-open' },
+          { id: 'write', label: t('navWrite', lang), icon: 'feather' },
+          { id: 'ideas', label: t('navIdeas', lang), icon: 'lightbulb' },
+          { id: 'more', label: t('navMore', lang), icon: 'layout-grid' }
+        ];
+
+        const hideChrome = state.editorFullscreen || state.editorFocusMode;
+
+        root.innerHTML = `
+          <div class="min-h-screen flex">
+            ${!hideChrome ? `
+              <aside class="hidden md:flex flex-col justify-between shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] ${state.sidebarCollapsed ? 'w-20' : 'w-64'} transition-all duration-200 p-4">
+                <div class="space-y-6">
+                  <div class="flex items-center justify-between px-1">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-8 h-8 rounded-xl flex items-center justify-center text-white font-display font-bold shrink-0" style="background: var(--ink-accent)">I</span>
+                      ${!state.sidebarCollapsed ? `
+                        <div class="truncate">
+                          <p class="font-display text-base font-bold leading-none">INKROOM</p>
+                          <p class="text-[10px] text-[var(--text-muted)] mt-1 truncate">${escapeHtml(t('tagline', lang))}</p>
+                        </div>
+                      ` : ''}
+                    </div>
+                    <button id="toggle-sidebar-btn" class="p-1.5 rounded-lg hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+                      <i data-lucide="panel-left" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                  <nav class="space-y-1">
+                    ${navItems.map(item => {
+                      const active = state.activeNav === item.id;
+                      return `
+                        <button data-nav="${item.id}" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${active ? 'font-semibold text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'}" style="${active ? 'background: var(--ink-accent)' : ''}">
+                          <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+                          ${!state.sidebarCollapsed ? `<span>${escapeHtml(item.label)}</span>` : ''}
+                        </button>
+                      `;
+                    }).join('')}
+                  </nav>
+                </div>
+                <div class="text-[11px] text-[var(--text-muted)] px-2">
+                  <span>${state.isOnline ? t('online', lang) : t('offlineReady', lang)} • IndexedDB</span>
+                </div>
+              </aside>
+            ` : ''}
+
+            <main class="flex-1 min-w-0 ${!hideChrome ? 'pb-24 md:pb-8' : ''} px-4 sm:px-6 lg:px-8 pt-5 max-w-6xl mx-auto w-full">
+              ${state.activeNav === 'home' ? renderDashboard() : ''}
+              ${state.activeNav === 'library' ? renderLibrary() : ''}
+              ${state.activeNav === 'write' ? renderEditor() : ''}
+              ${state.activeNav === 'ideas' ? renderIdeas() : ''}
+              ${state.activeNav === 'more' ? renderMoreModule() : ''}
+            </main>
+          </div>
+
+          ${!hideChrome ? `
+            <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 ink-glass border-t safe-bottom-nav px-2 pt-1.5">
+              <div class="grid grid-cols-5 gap-1">
+                ${navItems.map(item => {
+                  const active = state.activeNav === item.id;
+                  return `
+                    <button data-nav="${item.id}" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] ${active ? 'text-[var(--ink-accent)] font-semibold' : 'text-[var(--text-secondary)]'}">
+                      <i data-lucide="${item.icon}" class="w-5 h-5 mb-0.5"></i>
+                      <span class="truncate max-w-full">${escapeHtml(item.label)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </nav>
+          ` : ''}
+
+          ${renderModal()}
+          ${renderToasts()}
+        `;
+
+        if (window.lucide) window.lucide.createIcons();
+        bindEvents();
+      } finally {
+        isRendering = false;
+        if (pendingRender) {
+          pendingRender = false;
+          renderApp();
+        }
+      }
+    }
+
+    function renderToasts() {
+      if (!state.toasts.length) return '';
+      return `
+        <div class="fixed top-4 right-4 z-[60] space-y-2 max-w-xs w-full pointer-events-none">
+          ${state.toasts.map(item => {
+            const cls = item.type === 'error'
+              ? 'bg-rose-950/95 text-rose-100 border-rose-500/40'
+              : item.type === 'success'
+              ? 'bg-emerald-950/95 text-emerald-100 border-emerald-500/40'
+              : 'ink-card text-[var(--text-primary)]';
+            return `<div class="px-4 py-3 rounded-2xl border text-xs font-medium shadow-lg anim-enter ${cls}">${escapeHtml(item.message)}</div>`;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. EVENT BINDING & LIFECYCLE
+    // =========================================================================
+    function bindEvents() {
+      const unlockForm = document.getElementById('unlock-pin-form');
+      if (unlockForm) {
+        unlockForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const pinVal = document.getElementById('unlock-pin-input')?.value || '';
+          const computed = await hashPinWithSalt(pinVal, state.settings.pinSalt || '');
+          if (computed === state.settings.pinHash) {
+            state.locked = false;
+            state.lastActivityAt = Date.now();
+            pushToast('Studio terbuka.', 'success');
+            renderApp();
+          } else {
+            pushToast('PIN salah.', 'error');
+          }
+        });
+        return;
+      }
+
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (state.activeNav === 'write' && editorHasUnsavedChanges) {
+            await flushEditorSave(false);
+          }
+          state.activeNav = btn.getAttribute('data-nav');
+          if (btn.getAttribute('data-more')) {
+            state.moreTab = btn.getAttribute('data-more');
+          }
+          renderApp();
+        });
+      });
+
+      document.getElementById('toggle-sidebar-btn')?.addEventListener('click', () => {
+        state.sidebarCollapsed = !state.sidebarCollapsed;
+        renderApp();
+      });
+
+      document.querySelectorAll('[data-action="open-new-project"]').forEach(el => {
+        el.addEventListener('click', () => {
+          state.modal = { type: 'new-project' };
+          renderApp();
+        });
+      });
+
+      document.querySelectorAll('[data-action="quick-capture-idea"]').forEach(el => {
+        el.addEventListener('click', () => {
+          state.activeNav = 'ideas';
+          renderApp();
+          setTimeout(() => document.getElementById('idea-content-input')?.focus(), 60);
+        });
+      });
+
+      document.querySelectorAll('[data-action="open-editor-project"]').forEach(el => {
+        el.addEventListener('click', async () => {
+          const pid = el.getAttribute('data-project-id');
+          if (!pid) {
+            state.modal = { type: 'new-project' };
+            renderApp();
+            return;
+          }
+          state.activeProjectId = pid;
+          const chs = state.chapters
+            .filter(c => c.projectId === pid && !c.archived)
+            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+          if (!chs.length) {
+            await createChapter(pid, 'Bab 1');
+          } else {
+            state.activeChapterId = chs[0].id;
+            state.activeNav = 'write';
+            renderApp();
+          }
+        });
+      });
+
+      const quickNoteEl = document.getElementById('quick-note-textarea');
+      if (quickNoteEl) {
+        quickNoteEl.addEventListener('input', (e) => {
+          state.quickNoteDraft = e.target.value;
+        });
+      }
+      document.getElementById('save-quick-note-btn')?.addEventListener('click', async () => {
+        const text = (state.quickNoteDraft || '').trim();
+        if (!text) return pushToast('Tulis catatan singkat terlebih dahulu.', 'error');
+        const idea = {
+          id: uid('idea'),
+          projectId: state.activeProjectId || '',
+          type: 'Random thought',
+          title: text.slice(0, 48),
+          content: text,
+          tags: ['quick-note'],
+          favorite: false,
+          createdAt: nowIso()
+        };
+        await db.ideas.put(idea);
+        state.ideas.unshift(idea);
+        state.quickNoteDraft = '';
+        pushToast('Catatan cepat disimpan ke Taman Ide.', 'success');
+        renderApp();
+      });
+
+      // Library events
+      document.getElementById('lib-search-input')?.addEventListener('input', (e) => {
+        state.librarySearch = e.target.value;
+        renderApp();
+      });
+      document.getElementById('lib-status-select')?.addEventListener('change', (e) => {
+        state.libraryStatus = e.target.value;
+        renderApp();
+      });
+      document.getElementById('lib-sort-select')?.addEventListener('change', (e) => {
+        state.librarySort = e.target.value;
+        renderApp();
+      });
+      document.querySelectorAll('[data-lib-folder]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.libraryFolderId = b.getAttribute('data-lib-folder');
+          renderApp();
+        });
+      });
+      document.getElementById('lib-fav-toggle')?.addEventListener('click', () => {
+        state.libraryFavoritesOnly = !state.libraryFavoritesOnly;
+        renderApp();
+      });
+      document.getElementById('lib-archived-toggle')?.addEventListener('click', () => {
+        state.showArchivedProjects = !state.showArchivedProjects;
+        renderApp();
+      });
+      document.querySelectorAll('[data-lib-view]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.libraryView = b.getAttribute('data-lib-view');
+          renderApp();
+        });
+      });
+      document.querySelector('[data-action="create-folder"]')?.addEventListener('click', async () => {
+        const name = prompt('Nama folder baru:');
+        if (!name || !name.trim()) return;
+        const folder = { id: uid('fld'), name: name.trim(), createdAt: nowIso() };
+        await db.folders.put(folder);
+        state.folders.push(folder);
+        pushToast('Folder dibuat.', 'success');
+        renderApp();
+      });
+      document.querySelectorAll('[data-action="toggle-fav-project"]').forEach(b => {
+        b.addEventListener('click', async (ev) => {
+          ev.stopPropagation();
+          const id = b.getAttribute('data-id');
+          const p = state.projects.find(x => x.id === id);
+          if (p) await updateProject(id, { favorite: !p.favorite });
+        });
+      });
+      document.querySelectorAll('[data-action="edit-project"]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.modal = { type: 'edit-project', id: b.getAttribute('data-id') };
+          renderApp();
+        });
+      });
+      document.querySelectorAll('[data-action="duplicate-project"]').forEach(b => {
+        b.addEventListener('click', () => duplicateProject(b.getAttribute('data-id')));
+      });
+      document.querySelectorAll('[data-action="delete-project-confirm"]').forEach(b => {
+        b.addEventListener('click', () => {
+          const id = b.getAttribute('data-id');
+          const p = state.projects.find(x => x.id === id);
+          if (p && confirm(`Hapus permanen proyek "${p.title}" beserta bab dan catatannya?`)) {
+            deleteProjectPermanently(id);
+          }
+        });
+      });
+      document.querySelectorAll('[data-action="export-project-modal"]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.modal = { type: 'export-project', id: b.getAttribute('data-id') };
+          renderApp();
+        });
+      });
+
+      // Editor events
+      document.getElementById('editor-project-select')?.addEventListener('change', async (e) => {
+        if (editorHasUnsavedChanges) await flushEditorSave(false);
+        const pid = e.target.value;
+        state.activeProjectId = pid;
+        const chs = state.chapters.filter(c => c.projectId === pid && !c.archived).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        state.activeChapterId = chs[0]?.id || null;
+        renderApp();
+      });
+      document.getElementById('editor-chapter-select')?.addEventListener('change', async (e) => {
+        if (editorHasUnsavedChanges) await flushEditorSave(false);
+        state.activeChapterId = e.target.value;
+        renderApp();
+      });
+      document.querySelector('[data-action="new-chapter"]')?.addEventListener('click', async (e) => {
+        const pid = e.currentTarget.getAttribute('data-project-id');
+        if (editorHasUnsavedChanges) await flushEditorSave(false);
+        await createChapter(pid);
+      });
+      document.getElementById('editor-manual-save-btn')?.addEventListener('click', () => flushEditorSave(true));
+      document.getElementById('editor-toggle-toolbar-btn')?.addEventListener('click', () => {
+        state.editorToolbarOpen = !state.editorToolbarOpen;
+        renderApp();
+      });
+      document.getElementById('editor-focus-btn')?.addEventListener('click', () => {
+        state.editorFocusMode = !state.editorFocusMode;
+        renderApp();
+      });
+      document.getElementById('editor-fullscreen-btn')?.addEventListener('click', () => {
+        state.editorFullscreen = !state.editorFullscreen;
+        renderApp();
+      });
+      document.querySelectorAll('[data-editor-panel]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.editorSubPanel = b.getAttribute('data-editor-panel');
+          renderApp();
+        });
+      });
+      document.querySelectorAll('[data-cmd]').forEach(b => {
+        b.addEventListener('click', () => {
+          const cmd = b.getAttribute('data-cmd');
+          const val = b.getAttribute('data-val') || null;
+          document.getElementById('inkroom-editor-surface')?.focus();
+          document.execCommand(cmd, false, val);
+          scheduleEditorAutosave();
+        });
+      });
+      document.getElementById('insert-scene-sep-btn')?.addEventListener('click', () => {
+        document.getElementById('inkroom-editor-surface')?.focus();
+        document.execCommand('insertHTML', false, '<p class="text-center tracking-widest my-6">* * *</p><p></p>');
+        scheduleEditorAutosave();
+      });
+      document.querySelectorAll('[data-font-delta]').forEach(b => {
+        b.addEventListener('click', () => {
+          const delta = Number(b.getAttribute('data-font-delta')) || 0;
+          const next = Math.min(28, Math.max(14, (Number(state.settings.fontSize) || 18) + delta));
+          saveSettingsPatch({ fontSize: next });
+        });
+      });
+      const editorSurface = document.getElementById('inkroom-editor-surface');
+      if (editorSurface) {
+        editorSurface.addEventListener('input', () => {
+          scheduleEditorAutosave();
+        });
+      }
+      const chTitleInput = document.getElementById('editor-chapter-title-input');
+      if (chTitleInput) {
+        chTitleInput.addEventListener('input', async (e) => {
+          const ch = state.chapters.find(c => c.id === state.activeChapterId);
+          if (!ch) return;
+          const updated = { ...ch, title: e.target.value, updatedAt: nowIso() };
+          await db.chapters.put(updated);
+          state.chapters = state.chapters.map(x => (x.id === ch.id ? updated : x));
+        });
+      }
+      document.getElementById('editor-replace-all-btn')?.addEventListener('click', async () => {
+        const findQ = (document.getElementById('editor-find-input')?.value || '').trim();
+        const repQ = document.getElementById('editor-replace-input')?.value || '';
+        const ch = state.chapters.find(c => c.id === state.activeChapterId);
+        if (!findQ || !ch) return;
+        const escaped = findQ.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const nextHtml = (ch.contentHtml || '').replace(new RegExp(escaped, 'g'), repQ);
+        const updated = { ...ch, contentHtml: nextHtml, wordCount: countWords(nextHtml, true), updatedAt: nowIso() };
+        await db.chapters.put(updated);
+        state.chapters = state.chapters.map(x => (x.id === ch.id ? updated : x));
+        await recalculateProjectStats(ch.projectId);
+        pushToast('Penggantian kata selesai.', 'success');
+        renderApp();
+      });
+      document.getElementById('chapter-notes-textarea')?.addEventListener('input', async (e) => {
+        const ch = state.chapters.find(c => c.id === state.activeChapterId);
+        if (!ch) return;
+        const updated = { ...ch, notes: e.target.value, updatedAt: nowIso() };
+        await db.chapters.put(updated);
+        state.chapters = state.chapters.map(x => (x.id === ch.id ? updated : x));
+      });
+      document.getElementById('create-manual-snapshot-btn')?.addEventListener('click', async () => {
+        const ch = state.chapters.find(c => c.id === state.activeChapterId);
+        if (!ch) return;
+        await flushEditorSave(true);
+      });
+      document.querySelectorAll('[data-restore-rev]').forEach(b => {
+        b.addEventListener('click', async () => {
+          const rev = state.revisions.find(r => r.id === b.getAttribute('data-restore-rev'));
+          const ch = state.chapters.find(c => c.id === state.activeChapterId);
+          if (!rev || !ch) return;
+          const updated = { ...ch, contentHtml: rev.contentHtml || '<p></p>', wordCount: countWords(rev.contentHtml || '', true), updatedAt: nowIso() };
+          await db.chapters.put(updated);
+          state.chapters = state.chapters.map(x => (x.id === ch.id ? updated : x));
+          await recalculateProjectStats(ch.projectId);
+          pushToast('Revisi berhasil dipulihkan.', 'success');
+          renderApp();
+        });
+      });
+
+      // Ideas events
+      document.getElementById('new-idea-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = (document.getElementById('idea-title-input')?.value || '').trim();
+        const type = document.getElementById('idea-type-select')?.value || 'Story premise';
+        const tags = (document.getElementById('idea-tags-input')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+        const content = (document.getElementById('idea-content-input')?.value || '').trim();
+        if (!content) return;
+        const item = { id: uid('idea'), projectId: state.activeProjectId || '', type, title, content, tags, favorite: false, createdAt: nowIso() };
+        await db.ideas.put(item);
+        state.ideas.unshift(item);
+        pushToast('Ide disimpan.', 'success');
+        renderApp();
+      });
+      document.querySelectorAll('[data-idea-filter]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.selectedIdeaType = b.getAttribute('data-idea-filter');
+          renderApp();
+        });
+      });
+      document.querySelectorAll('[data-convert-idea]').forEach(b => {
+        b.addEventListener('click', async () => {
+          const idea = state.ideas.find(x => x.id === b.getAttribute('data-convert-idea'));
+          if (!idea) return;
+          await createProject({
+            title: idea.title || idea.content.slice(0, 45),
+            type: 'Short Story',
+            status: 'Drafting',
+            synopsis: idea.content,
+            tags: idea.tags || []
+          });
+          state.activeNav = 'write';
+          renderApp();
+        });
+      });
+      document.querySelectorAll('[data-delete-idea]').forEach(b => {
+        b.addEventListener('click', async () => {
+          const id = b.getAttribute('data-delete-idea');
+          await db.ideas.delete(id);
+          state.ideas = state.ideas.filter(x => x.id !== id);
+          renderApp();
+        });
+      });
+
+      // More tabs & module forms
+      document.querySelectorAll('[data-more-tab]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.moreTab = b.getAttribute('data-more-tab');
+          renderApp();
+        });
+      });
+      document.querySelectorAll('[data-arch-tab]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.architectTab = b.getAttribute('data-arch-tab');
+          renderApp();
+        });
+      });
+
+      const activeProj = state.projects.find(p => p.id === state.activeProjectId) || state.projects.find(p => !p.archived);
+      const currentProjId = activeProj ? activeProj.id : '';
+
+      document.getElementById('add-outline-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentProjId) return pushToast('Buat proyek terlebih dahulu.', 'error');
+        const title = (document.getElementById('outline-title-input')?.value || '').trim();
+        if (!title) return;
+        const list = state.outlines.filter(o => o.projectId === currentProjId);
+        const row = { id: uid('out'), projectId: currentProjId, parentId: null, title, notes: '', order: list.length, done: false };
+        await db.story_outlines.put(row);
+        state.outlines.push(row);
+        renderApp();
+      });
+      document.querySelectorAll('[data-toggle-outline]').forEach(cb => {
+        cb.addEventListener('change', async () => {
+          const id = cb.getAttribute('data-toggle-outline');
+          const item = state.outlines.find(o => o.id === id);
+          if (!item) return;
+          const upd = { ...item, done: cb.checked };
+          await db.story_outlines.put(upd);
+          state.outlines = state.outlines.map(o => (o.id === id ? upd : o));
+          renderApp();
+        });
+      });
+      document.querySelectorAll('[data-del-outline]').forEach(b => {
+        b.addEventListener('click', async () => {
+          const id = b.getAttribute('data-del-outline');
+          await db.story_outlines.delete(id);
+          state.outlines = state.outlines.filter(o => o.id !== id);
+          renderApp();
+        });
+      });
+
+      document.querySelectorAll('[data-beat-note]').forEach(ta => {
+        ta.addEventListener('change', async () => {
+          if (!currentProjId) return;
+          const beat = ta.getAttribute('data-beat-note');
+          const existing = state.plotEvents.find(e => e.projectId === currentProjId && e.beat === beat);
+          if (existing) {
+            const upd = { ...existing, description: ta.value };
+            await db.plot_events.put(upd);
+            state.plotEvents = state.plotEvents.map(x => (x.id === existing.id ? upd : x));
+          } else {
+            const row = { id: uid('evt'), projectId: currentProjId, beat, description: ta.value, isTwist: false, order: 0 };
+            await db.plot_events.put(row);
+            state.plotEvents.push(row);
+          }
+          pushToast(`Struktur ${beat} tersimpan.`, 'success');
+        });
+      });
+
+      document.getElementById('add-scene-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentProjId) return pushToast('Buat proyek terlebih dahulu.', 'error');
+        const title = (document.getElementById('scene-title-input')?.value || '').trim();
+        const location = (document.getElementById('scene-loc-input')?.value || '').trim();
+        if (!title) return;
+        const row = { id: uid('scn'), projectId: currentProjId, title, location, status: 'Planned', order: state.scenes.length };
+        await db.scenes.put(row);
+        state.scenes.push(row);
+        renderApp();
+      });
+      document.querySelectorAll('[data-del-scene]').forEach(b => {
+        b.addEventListener('click', async () => {
+          const id = b.getAttribute('data-del-scene');
+          await db.scenes.delete(id);
+          state.scenes = state.scenes.filter(s => s.id !== id);
+          renderApp();
+        });
+      });
+
+      document.getElementById('add-twist-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentProjId) return pushToast('Buat proyek terlebih dahulu.', 'error');
+        const description = (document.getElementById('twist-title-input')?.value || '').trim();
+        const twistStatus = document.getElementById('twist-status-select')?.value || 'Planned';
+        if (!description) return;
+        const row = { id: uid('tw'), projectId: currentProjId, description, twistStatus, isTwist: true, order: state.plotEvents.length };
+        await db.plot_events.put(row);
+        state.plotEvents.push(row);
+        renderApp();
+      });
+
+      document.getElementById('add-character-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = (document.getElementById('char-name-input')?.value || '').trim();
+        const category = (document.getElementById('char-role-input')?.value || 'Karakter').trim();
+        const personality = (document.getElementById('char-bio-input')?.value || '').trim();
+        if (!name) return;
+        const row = { id: uid('chr'), projectId: currentProjId, name, category, personality, favorite: false, updatedAt: nowIso() };
+        await db.characters.put(row);
+        state.characters.push(row);
+        pushToast('Karakter ditambahkan.', 'success');
+        renderApp();
+      });
+
+      document.getElementById('add-rel-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const sourceId = document.getElementById('rel-src')?.value;
+        const type = document.getElementById('rel-type')?.value;
+        const targetId = document.getElementById('rel-tgt')?.value;
+        if (!sourceId || !targetId || sourceId === targetId) return pushToast('Pilih dua karakter yang berbeda.', 'error');
+        const row = { id: uid('rel'), projectId: currentProjId, sourceId, targetId, type };
+        await db.relationships.put(row);
+        state.relationships.push(row);
+        renderApp();
+      });
+
+      document.getElementById('add-world-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = (document.getElementById('world-title-input')?.value || '').trim();
+        const category = document.getElementById('world-cat-select')?.value || 'Lore';
+        const description = (document.getElementById('world-desc-input')?.value || '').trim();
+        if (!title) return;
+        const row = { id: uid('wld'), projectId: currentProjId, title, category, description, updatedAt: nowIso() };
+        await db.world_entries.put(row);
+        state.worldEntries.push(row);
+        pushToast('Entri dunia disimpan.', 'success');
+        renderApp();
+      });
+
+      document.getElementById('add-dialogue-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const speaker = (document.getElementById('dlg-speaker-input')?.value || '').trim();
+        const category = document.getElementById('dlg-cat-select')?.value || 'Drama';
+        const text = (document.getElementById('dlg-text-input')?.value || '').trim();
+        if (!text) return;
+        const row = { id: uid('dlg'), projectId: currentProjId, speaker, category, text, favorite: false, createdAt: nowIso() };
+        await db.dialogues.put(row);
+        state.dialogues.unshift(row);
+        pushToast('Dialog disimpan.', 'success');
+        renderApp();
+      });
+      document.querySelectorAll('[data-copy-dlg]').forEach(b => {
+        b.addEventListener('click', async () => {
+          const txt = decodeURIComponent(b.getAttribute('data-copy-dlg') || '');
+          try {
+            await navigator.clipboard.writeText(txt);
+            pushToast('Dialog disalin ke clipboard.', 'success');
+          } catch {
+            pushToast('Gagal menyalin otomatis.', 'error');
+          }
+        });
+      });
+
+      document.getElementById('add-ref-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = (document.getElementById('ref-title-input')?.value || '').trim();
+        const type = document.getElementById('ref-type-select')?.value || 'Text note';
+        const content = (document.getElementById('ref-body-input')?.value || '').trim();
+        if (!title) return;
+        const row = { id: uid('ref'), projectId: currentProjId, title, type, content, createdAt: nowIso() };
+        await db.references.put(row);
+        state.references.unshift(row);
+        pushToast('Catatan riset disimpan.', 'success');
+        renderApp();
+      });
+
+      document.querySelectorAll('[data-use-template]').forEach(b => {
+        b.addEventListener('click', async () => {
+          const tplId = b.getAttribute('data-use-template');
+          const tpl = [...BUILTIN_TEMPLATES, ...state.customTemplates].find(x => x.id === tplId);
+          if (!tpl) return;
+          await createProject({
+            title: tpl.name,
+            type: tpl.format || 'Multi-chapter story',
+            status: 'Planning',
+            genre: tpl.genre || '',
+            synopsis: (tpl.prompts || []).join(' • '),
+            outlineItems: tpl.outline || []
+          });
+          state.activeNav = 'write';
+          renderApp();
+        });
+      });
+
+      // Archive & Backup events
+      document.getElementById('backup-export-json-btn')?.addEventListener('click', exportFullDatabaseJson);
+      document.getElementById('backup-import-file-input')?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          if (!confirm('Pulihkan cadangan ini? Data saat ini akan diganti dengan isi file cadangan.')) return;
+          await importDatabaseFromObject(parsed);
+        } catch (err) {
+          pushToast(err?.message || 'File cadangan tidak valid.', 'error');
+        }
+      });
+      document.querySelectorAll('[data-unarchive-project]').forEach(b => {
+        b.addEventListener('click', () => updateProject(b.getAttribute('data-unarchive-project'), { archived: false }));
+      });
+
+      // Settings & PIN events
+      document.getElementById('save-settings-btn')?.addEventListener('click', async () => {
+        await saveSettingsPatch({
+          writerName: (document.getElementById('set-writer-name')?.value || 'Penulis').trim(),
+          language: document.getElementById('set-language')?.value || 'id',
+          theme: document.getElementById('set-theme')?.value || 'dark',
+          accent: document.getElementById('set-accent')?.value || 'brass',
+          dailyGoal: Math.max(50, Number(document.getElementById('set-daily-goal')?.value) || 500),
+          fontSize: Math.min(28, Math.max(14, Number(document.getElementById('set-font-size')?.value) || 18))
+        });
+        pushToast('Pengaturan disimpan.', 'success');
+      });
+      document.getElementById('save-pin-btn')?.addEventListener('click', async () => {
+        const rawPin = (document.getElementById('set-pin-input')?.value || '').trim();
+        if (rawPin.length < 4) return pushToast('PIN minimal 4 karakter/angka.', 'error');
+        const salt = await generateSaltHex();
+        const digest = await hashPinWithSalt(rawPin, salt);
+        await saveSettingsPatch({ pinEnabled: true, pinSalt: salt, pinHash: digest });
+        pushToast('Kunci PIN aktif.', 'success');
+      });
+      document.getElementById('disable-pin-btn')?.addEventListener('click', async () => {
+        await saveSettingsPatch({ pinEnabled: false, pinHash: '', pinSalt: '' });
+        state.locked = false;
+        pushToast('Kunci PIN dinonaktifkan.', 'info');
+      });
+      document.getElementById('lock-now-btn')?.addEventListener('click', () => {
+        state.locked = true;
+        renderApp();
+      });
+
+      // Modal events
+      document.getElementById('close-modal-btn')?.addEventListener('click', () => { state.modal = null; renderApp(); });
+      document.getElementById('cancel-modal-btn')?.addEventListener('click', () => { state.modal = null; renderApp(); });
+      document.getElementById('modal-backdrop')?.addEventListener('click', (e) => {
+        if (e.target.id === 'modal-backdrop') {
+          state.modal = null;
+          renderApp();
+        }
+      });
+
+      const projForm = document.getElementById('project-modal-form');
+      if (projForm) {
+        projForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(projForm);
+          const payload = {
+            title: fd.get('title'),
+            type: fd.get('type'),
+            status: fd.get('status'),
+            genre: fd.get('genre'),
+            synopsis: fd.get('synopsis'),
+            tags: String(fd.get('tags') || '').split(',').map(s => s.trim()).filter(Boolean)
+          };
+          const mode = projForm.getAttribute('data-mode');
+          const id = projForm.getAttribute('data-id');
+          state.modal = null;
+          if (mode === 'edit-project' && id) {
+            await updateProject(id, payload);
+            pushToast('Proyek diperbarui.', 'success');
+          } else {
+            await createProject(payload);
+          }
+        });
+      }
+
+      document.querySelectorAll('[data-do-export]').forEach(b => {
+        b.addEventListener('click', () => {
+          const pid = b.getAttribute('data-do-export');
+          const fmt = b.getAttribute('data-fmt');
+          const incMeta = Boolean(document.getElementById('export-include-meta')?.checked);
+          const proj = state.projects.find(x => x.id === pid);
+          if (!proj) return;
+          const chs = state.chapters.filter(c => c.projectId === pid && !c.archived);
+          const built = buildExportPayload(proj, chs, incMeta);
+
+          if (fmt === 'txt') downloadBlob(built.txt, `${built.safeTitle}.txt`, 'text/plain;charset=utf-8');
+          else if (fmt === 'md') downloadBlob(built.md, `${built.safeTitle}.md`, 'text/markdown;charset=utf-8');
+          else if (fmt === 'doc') downloadBlob(built.doc, `${built.safeTitle}.doc`, 'application/msword;charset=utf-8');
+          else if (fmt === 'pdf') {
+            const win = window.open('', '_blank');
+            if (win) {
+              win.document.write(built.printableHtml);
+              win.document.close();
+              win.focus();
+              win.print();
+            } else {
+              downloadBlob(built.printableHtml, `${built.safeTitle}.html`, 'text/html;charset=utf-8');
+            }
+          }
+          state.modal = null;
+          pushToast(`Ekspor ${fmt.toUpperCase()} siap diunduh.`, 'success');
+          renderApp();
+        });
+      });
+    }
+
+    window.addEventListener('online', () => { state.isOnline = true; renderApp(); });
+    window.addEventListener('offline', () => { state.isOnline = false; renderApp(); });
+
+    setInterval(() => {
+      if (
+        !state.locked &&
+        state.settings.pinEnabled &&
+        state.settings.pinHash &&
+        Number(state.settings.autoLockMinutes) > 0
+      ) {
+        const limitMs = Number(state.settings.autoLockMinutes) * 60 * 1000;
+        if (Date.now() - state.lastActivityAt > limitMs) {
+          state.locked = true;
+          renderApp();
+        }
+      }
+    }, 15000);
+
+    ['pointerdown', 'keydown'].forEach(ev => {
+      window.addEventListener(ev, () => {
+        state.lastActivityAt = Date.now();
+      }, { passive: true });
+    });
+
+    (async function boot() {
+      await loadAllData();
+      renderApp();
+    })();
+  </script>
+</body>
+</html>

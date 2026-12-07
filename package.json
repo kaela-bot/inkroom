@@ -1,0 +1,17 @@
+{
+  "name": "inkroom-writer",
+  "version": "1.0.0",
+  "description": "INKROOM - A private space for every story (PWA & Capacitor Android)",
+  "private": true,
+  "scripts": {
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
